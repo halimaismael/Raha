@@ -5,20 +5,23 @@ import { colors, radius, typography } from '../../theme/colors';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { Booking, BookingStatus } from '../../types';
+import { useCountry } from '../../context/CountryContext';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 
-const STATUS_LABELS: Record<string, string> = {
-  PENDING: 'Nouvelle demande',
-  ACCEPTED: 'Acceptée',
-  CONFIRMED: 'Confirmée',
-  DRIVER_ASSIGNED: 'À accepter',
-  DRIVER_ARRIVING: 'En route',
-  DRIVER_ARRIVED: 'Arrivé sur place',
-  TRIP_STARTED: 'Trajet en cours',
-  COMPLETED: 'Terminée',
-  REJECTED: 'Refusée',
-  CANCELLED: 'Annulée',
-  EXPIRED: 'Expirée',
-};
+const STATUS_LABELS = (): Record<string, string> => ({
+  PENDING: i18n.t('screens.nouvelleDemande'),
+  ACCEPTED: i18n.t('screens.acceptee'),
+  CONFIRMED: i18n.t('screens.confirmee'),
+  DRIVER_ASSIGNED: i18n.t('screens.aAccepter'),
+  DRIVER_ARRIVING: i18n.t('screens.enRoute'),
+  DRIVER_ARRIVED: i18n.t('screens.arriveSurPlace'),
+  TRIP_STARTED: i18n.t('screens.trajetEnCours'),
+  COMPLETED: i18n.t('screens.terminee'),
+  REJECTED: i18n.t('screens.refusee'),
+  CANCELLED: i18n.t('screens.annulee'),
+  EXPIRED: i18n.t('screens.expiree'),
+});
 const STATUS_COLORS: Record<string, string> = {
   PENDING: colors.ylang,
   DRIVER_ASSIGNED: colors.ylang,
@@ -33,22 +36,24 @@ const STATUS_COLORS: Record<string, string> = {
   EXPIRED: colors.danger,
 };
 
-const NEXT_STATUS_ACTION: Partial<Record<BookingStatus, { next: BookingStatus; label: string }>> = {
-  CONFIRMED: { next: 'DRIVER_ARRIVING', label: 'Je suis en route' },
-  DRIVER_ARRIVING: { next: 'DRIVER_ARRIVED', label: 'Je suis arrivé' },
-  DRIVER_ARRIVED: { next: 'TRIP_STARTED', label: 'Démarrer le trajet' },
-  TRIP_STARTED: { next: 'COMPLETED', label: 'Terminer le trajet' },
-};
+const NEXT_STATUS_ACTION = (): Partial<Record<BookingStatus, { next: BookingStatus; label: string }>> => ({
+  CONFIRMED: { next: 'DRIVER_ARRIVING', label: i18n.t('screens.jeSuisEnRoute') },
+  DRIVER_ARRIVING: { next: 'DRIVER_ARRIVED', label: i18n.t('screens.jeSuisArrive') },
+  DRIVER_ARRIVED: { next: 'TRIP_STARTED', label: i18n.t('screens.demarrerLeTrajet') },
+  TRIP_STARTED: { next: 'COMPLETED', label: i18n.t('screens.terminerLeTrajet') },
+});
 const CANCELLABLE: BookingStatus[] = ['CONFIRMED', 'DRIVER_ASSIGNED', 'DRIVER_ARRIVING', 'DRIVER_ARRIVED'];
 
-const FILTERS = [
-  { key: 'ACTIVE', label: 'À traiter' },
-  { key: 'ONGOING', label: 'En cours' },
-  { key: 'DONE', label: 'Terminées' },
-  { key: 'ALL', label: 'Toutes' },
-];
+const FILTERS = () => ([
+  { key: 'ACTIVE', label: i18n.t('screens.aTraiter') },
+  { key: 'ONGOING', label: i18n.t('screens.enCours') },
+  { key: 'DONE', label: i18n.t('screens.terminees') },
+  { key: 'ALL', label: i18n.t('screens.toutes') },
+]);
 
 export default function ProBookingsScreen() {
+  const { t } = useTranslation();
+  const { formatMoney, formatDate, formatTime } = useCountry();
   const { role } = useAuth();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
@@ -81,35 +86,35 @@ export default function ProBookingsScreen() {
       else await api.patch(`/bookings/${id}/status`, payload);
       await load();
     } catch (err: any) {
-      Alert.alert('Action impossible', err?.response?.data?.message || 'Réessayez.');
+      Alert.alert(t('screens.actionImpossible'), err?.response?.data?.message || t('screens.reessayez'));
     } finally {
       setBusyId(null);
     }
   }
 
   function confirmReject(id: string) {
-    Alert.alert('Refuser cette course ?', 'L\'usager sera informé et pourra choisir un autre véhicule.', [
-      { text: 'Annuler', style: 'cancel' },
-      { text: 'Refuser', style: 'destructive', onPress: () => act(id, 'reject') },
+    Alert.alert(t('screens.refuserCetteCourse'), t('screens.lUsagerSeraInformeEtPourra'), [
+      { text: t('screens.annuler'), style: 'cancel' },
+      { text: t('screens.refuser'), style: 'destructive', onPress: () => act(id, 'reject') },
     ]);
   }
 
   function confirmCancel(id: string) {
-    Alert.alert('Annuler cette réservation ?', 'Cette action est irréversible.', [
-      { text: 'Retour', style: 'cancel' },
-      { text: 'Annuler la course', style: 'destructive', onPress: () => act(id, 'status', { status: 'CANCELLED' }) },
+    Alert.alert(t('screens.annulerCetteReservation'), t('screens.cetteActionEstIrreversible'), [
+      { text: t('screens.retour2'), style: 'cancel' },
+      { text: t('screens.annulerLaCourse'), style: 'destructive', onPress: () => act(id, 'status', { status: 'CANCELLED' }) },
     ]);
   }
 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={typography.display}>Mes courses</Text>
-        <Text style={typography.bodyMuted}>{role === 'INDEPENDENT_DRIVER' ? 'Chauffeur indépendant' : 'Chauffeur d\'agence'}</Text>
+        <Text style={typography.display}>{t('screens.mesCourses')}</Text>
+        <Text style={typography.bodyMuted}>{role === 'INDEPENDENT_DRIVER' ? t('screens.chauffeurIndependant') : t('screens.chauffeurDAgence')}</Text>
       </View>
 
       <View style={styles.filtersRow}>
-        {FILTERS.map((f) => (
+        {FILTERS().map((f) => (
           <Pressable key={f.key} style={[styles.filterPill, filter === f.key && styles.filterPillActive]} onPress={() => setFilter(f.key)}>
             <Text style={[styles.filterText, filter === f.key && styles.filterTextActive]}>{f.label}</Text>
           </Pressable>
@@ -125,28 +130,28 @@ export default function ProBookingsScreen() {
           contentContainerStyle={{ padding: 20 }}
           onRefresh={load}
           refreshing={loading}
-          ListEmptyComponent={<Text style={typography.bodyMuted}>Aucune course dans cette catégorie.</Text>}
+          ListEmptyComponent={<Text style={typography.bodyMuted}>{t('screens.aucuneCourseDansCetteCategorie')}</Text>}
           renderItem={({ item }) => {
             const isBusy = busyId === item.id;
             const canAcceptReject = ['PENDING', 'DRIVER_ASSIGNED'].includes(item.status);
-            const nextAction = NEXT_STATUS_ACTION[item.status];
+            const nextAction = NEXT_STATUS_ACTION()[item.status];
             const canCancel = CANCELLABLE.includes(item.status);
             return (
               <View style={styles.card}>
                 <View style={styles.badgeRow}>
                   <View style={[styles.badge, { backgroundColor: STATUS_COLORS[item.status] + '22' }]}>
-                    <Text style={[styles.badgeText, { color: STATUS_COLORS[item.status] }]}>{STATUS_LABELS[item.status]}</Text>
+                    <Text style={[styles.badgeText, { color: STATUS_COLORS[item.status] }]}>{STATUS_LABELS()[item.status]}</Text>
                   </View>
                   <Text style={styles.reference}>{item.reference}</Text>
                 </View>
 
                 <Text style={typography.h2}>{item.vehicle?.brand} {item.vehicle?.model}</Text>
-                <Text style={styles.clientName}>👤 {item.user ? `${item.user.firstName} ${item.user.lastName}` : 'Client Raha'}</Text>
+                <Text style={styles.clientName}>👤 {item.user ? `${item.user.firstName} ${item.user.lastName}` : t('screens.clientRaha')}</Text>
 
                 <View style={styles.infoRow}>
                   <Text style={styles.infoIcon}>📅</Text>
                   <Text style={styles.infoText}>
-                    {new Date(item.scheduledDate).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })} · {new Date(item.scheduledDate).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+                    {formatDate(item.scheduledDate, { day: '2-digit', month: 'short' })} · {formatTime(item.scheduledDate)}
                   </Text>
                 </View>
                 {!!item.pickupName && (
@@ -163,22 +168,22 @@ export default function ProBookingsScreen() {
                 )}
                 {!!item.driverMessage && (
                   <View style={styles.messageBox}>
-                    <Text style={styles.messageBoxLabel}>💬 Message du client</Text>
+                    <Text style={styles.messageBoxLabel}>{t('screens.messageDuClient')}</Text>
                     <Text style={styles.messageBoxText}>{item.driverMessage}</Text>
                   </View>
                 )}
 
                 <View style={styles.footer}>
-                  <Text style={styles.price}>{item.totalPrice?.toLocaleString('fr-FR')} KMF</Text>
+                  <Text style={styles.price}>{formatMoney(item.totalPrice, item.currency)}</Text>
                 </View>
 
                 {canAcceptReject && (
                   <View style={styles.actionsRow}>
                     <Pressable style={[styles.actionBtn, styles.rejectBtn]} disabled={isBusy} onPress={() => confirmReject(item.id)}>
-                      <Text style={styles.rejectBtnText}>Refuser</Text>
+                      <Text style={styles.rejectBtnText}>{t('screens.refuser')}</Text>
                     </Pressable>
                     <Pressable style={[styles.actionBtn, styles.acceptBtn]} disabled={isBusy} onPress={() => act(item.id, 'accept')}>
-                      <Text style={styles.acceptBtnText}>{isBusy ? '...' : 'Accepter'}</Text>
+                      <Text style={styles.acceptBtnText}>{isBusy ? '...' : t('screens.accepter')}</Text>
                     </Pressable>
                   </View>
                 )}
@@ -187,7 +192,7 @@ export default function ProBookingsScreen() {
                   <View style={styles.actionsRow}>
                     {canCancel && (
                       <Pressable style={[styles.actionBtn, styles.rejectBtn]} disabled={isBusy} onPress={() => confirmCancel(item.id)}>
-                        <Text style={styles.rejectBtnText}>Annuler</Text>
+                        <Text style={styles.rejectBtnText}>{t('screens.annuler')}</Text>
                       </Pressable>
                     )}
                     <Pressable style={[styles.actionBtn, styles.acceptBtn]} disabled={isBusy} onPress={() => act(item.id, 'status', { status: nextAction.next })}>

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import DashboardShell from '../../components/DashboardShell';
 import Modal from '../../components/Modal';
 import { api } from '../../lib/api';
+import { useAuth } from '../../context/AuthContext';
 
 interface Driver {
   id: string; name: string; phone: string; licenseNumber: string; rating: number;
@@ -14,6 +15,7 @@ interface VehicleOption { id: string; brand: string; model: string; plateNumber:
 const emptyForm = { name: '', phone: '', licenseNumber: '', vehicleId: '' };
 
 export default function DriversPage() {
+  const { country } = useAuth();
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [vehicles, setVehicles] = useState<VehicleOption[]>([]);
   const [open, setOpen] = useState(false);
@@ -129,7 +131,7 @@ export default function DriversPage() {
           </div>
           <div>
             <label className="text-xs font-semibold text-slate uppercase">Téléphone</label>
-            <input required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="w-full mt-1 px-4 py-2.5 rounded-xl border border-line text-sm" placeholder="+269 3XX XX XX" />
+            <input required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="w-full mt-1 px-4 py-2.5 rounded-xl border border-line text-sm" placeholder={`${country.dialCode} …`} />
           </div>
           <div>
             <label className="text-xs font-semibold text-slate uppercase">Numéro de permis</label>
@@ -145,7 +147,7 @@ export default function DriversPage() {
             </select>
           </div>
           <p className="text-xs text-slate">
-            Un identifiant professionnel Raha (RAHA-CH-xxxxxx) sera généré automatiquement. Le chauffeur ne pourra se connecter à son espace qu'une fois son compte activé (bouton "Activer le compte").
+            Un identifiant professionnel Maya (RAHA-CH-xxxxxx) sera généré automatiquement. Le chauffeur ne pourra se connecter à son espace qu'une fois son compte activé (bouton "Activer le compte").
           </p>
           <button type="submit" disabled={saving} className="w-full bg-ocean text-white font-semibold py-3 rounded-full mt-2">
             {saving ? 'Enregistrement...' : 'Ajouter le chauffeur'}
@@ -156,7 +158,7 @@ export default function DriversPage() {
       <Modal open={!!activating} onClose={() => setActivating(null)} title={`Activer le compte de ${activating?.name ?? ''}`}>
         <form onSubmit={handleActivate} className="space-y-4">
           <p className="text-sm text-slate">
-            Choisissez un mot de passe initial pour ce chauffeur. Il pourra ensuite se connecter à son espace professionnel Raha
+            Choisissez un mot de passe initial pour ce chauffeur. Il pourra ensuite se connecter à son espace professionnel Maya
             avec son numéro <span className="font-semibold text-charcoal">{activating?.phone}</span> et ce mot de passe (modifiable ensuite par lui-même).
           </p>
           <div>

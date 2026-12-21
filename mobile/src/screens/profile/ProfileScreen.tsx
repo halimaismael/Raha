@@ -1,51 +1,73 @@
 import React from 'react';
-import { View, Text, StyleSheet, Pressable, Alert } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Alert, ScrollView } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { colors, radius, typography } from '../../theme/colors';
 import { useAuth } from '../../context/AuthContext';
+import { useCountry } from '../../context/CountryContext';
+import { SUPPORTED_LANGUAGES } from '../../i18n';
 
-export default function ProfileScreen() {
+export default function ProfileScreen({ navigation }: any) {
   const { user, logout } = useAuth();
+  const { t } = useTranslation();
+  const { country, language, setLanguage } = useCountry();
+
+  function chooseLanguage() {
+    Alert.alert(t('language.title'), undefined, [
+      ...SUPPORTED_LANGUAGES.map((lang) => ({ text: t(`language.${lang}`), onPress: () => setLanguage(lang) })),
+      { text: t('common.cancel'), style: 'cancel' as const },
+    ]);
+  }
 
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.container} contentContainerStyle={{ paddingTop: 70, paddingHorizontal: 20, paddingBottom: 40 }}>
       <View style={styles.header}>
         <View style={styles.avatar}><Text style={styles.avatarText}>{user?.firstName?.charAt(0)}{user?.lastName?.charAt(0)}</Text></View>
         <Text style={typography.h1}>{user?.firstName} {user?.lastName}</Text>
         <Text style={typography.bodyMuted}>{user?.phone}</Text>
       </View>
 
+      {/* Pays et langue : modifiables à tout moment */}
+      <View style={[styles.menu, { marginBottom: 16 }]}>
+        <MenuItem
+          label={`${t('country.current')} : ${country.flag} ${country.name}`}
+          icon="🌍"
+          onPress={() => navigation.navigate('CountrySelect')}
+        />
+        <MenuItem label={`${t('language.title')} : ${t(`language.${language}`)}`} icon="🗣️" onPress={chooseLanguage} />
+      </View>
+
       <View style={styles.menu}>
-        <MenuItem label="Mes informations" icon="👤" />
-        <MenuItem label="Moyens de paiement" icon="💳" />
-        <MenuItem label="Notifications" icon="🔔" />
-        <MenuItem label="Aide & support" icon="🆘" />
+        <MenuItem label={t('profile.myInfo')} icon="👤" />
+        <MenuItem label={t('profile.paymentMethods')} icon="💳" />
+        <MenuItem label={t('profile.notifications')} icon="🔔" />
+        <MenuItem label={t('profile.help')} icon="🆘" />
       </View>
 
       <Pressable
         style={styles.logoutBtn}
-        onPress={() => Alert.alert('Déconnexion', 'Voulez-vous vraiment vous déconnecter ?', [
-          { text: 'Annuler', style: 'cancel' },
-          { text: 'Se déconnecter', style: 'destructive', onPress: logout },
+        onPress={() => Alert.alert(t('profile.logoutTitle'), t('profile.logoutConfirm'), [
+          { text: t('common.cancel'), style: 'cancel' },
+          { text: t('profile.logout'), style: 'destructive', onPress: logout },
         ])}
       >
-        <Text style={styles.logoutText}>Se déconnecter</Text>
+        <Text style={styles.logoutText}>{t('profile.logout')}</Text>
       </Pressable>
-    </View>
+    </ScrollView>
   );
 }
 
-function MenuItem({ label, icon }: { label: string; icon: string }) {
+function MenuItem({ label, icon, onPress }: { label: string; icon: string; onPress?: () => void }) {
   return (
-    <View style={styles.menuItem}>
+    <Pressable style={styles.menuItem} onPress={onPress} disabled={!onPress}>
       <Text style={{ fontSize: 20, marginRight: 14 }}>{icon}</Text>
       <Text style={{ ...typography.body, flex: 1 }}>{label}</Text>
       <Text style={{ color: colors.slate, fontSize: 20 }}>›</Text>
-    </View>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.sand, paddingTop: 70, paddingHorizontal: 20 },
+  container: { flex: 1, backgroundColor: colors.sand },
   header: { alignItems: 'center', marginBottom: 30 },
   avatar: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.ocean, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   avatarText: { color: colors.white, fontSize: 24, fontWeight: '800' },

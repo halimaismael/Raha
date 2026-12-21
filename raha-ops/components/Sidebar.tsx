@@ -3,14 +3,21 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '../context/AuthContext';
-import { IconDashboard, IconUser, IconBuilding, IconCar, IconRoute, IconLogout } from './Icons';
+import { IconDashboard, IconUser, IconBuilding, IconCar, IconRoute, IconLogout, IconVan, IconTicket, IconSparkle, IconMapPin } from './Icons';
+import CountrySwitcher from './CountrySwitcher';
 
 const NAV = [
   { href: '/dashboard', label: 'Tableau de bord', Icon: IconDashboard },
   { href: '/independent-drivers', label: 'Chauffeurs indépendants', Icon: IconCar },
   { href: '/agencies', label: 'Agences', Icon: IconBuilding },
   { href: '/users', label: 'Usagers', Icon: IconUser },
-  { href: '/appointments', label: 'Rendez-vous Raha Mwana', Icon: IconRoute },
+  { href: '/appointments', label: 'Rendez-vous Maya Mwana', Icon: IconRoute },
+  { href: '/countries', label: 'Pays & services', Icon: IconDashboard },
+  // Courses à la demande (type Uber/Bolt)
+  { href: '/rides', label: 'Courses à la demande', Icon: IconVan },
+  { href: '/pricing', label: 'Tarifs des courses', Icon: IconTicket },
+  { href: '/promos', label: 'Codes promo', Icon: IconSparkle },
+  { href: '/sos', label: 'Alertes SOS', Icon: IconMapPin },
 ];
 
 export default function Sidebar() {
@@ -28,15 +35,16 @@ export default function Sidebar() {
     <aside className="w-64 bg-ocean text-sand flex flex-col min-h-screen sticky top-0">
       <div className="px-6 py-7 border-b border-white/10">
         <div className="flex items-center gap-3">
-          <span className="flex-shrink-0 w-10 h-10 rounded-xl bg-white/95 shadow-soft flex items-center justify-center p-1.5">
-            <Image src="/logo-mark.png" alt="Raha" width={32} height={32} className="w-full h-full object-contain" priority />
+          <span className="flex-shrink-0 w-10 h-10 rounded-xl overflow-hidden shadow-soft flex items-center justify-center">
+            <Image src="/logo-mark.png" alt="Maya" width={32} height={32} className="w-full h-full object-contain" priority />
           </span>
           <div>
-            <div className="text-lg font-display font-bold leading-tight">Agence Raha</div>
+            <div className="text-lg font-display font-bold leading-tight">Agence Maya</div>
             <div className="text-[11px] text-ylang/90 italic leading-tight mt-0.5">Espace interne</div>
           </div>
         </div>
-        <div className="text-xs text-sand/50 mt-3 uppercase tracking-wide font-medium">Équipe Raha</div>
+        <div className="text-xs text-sand/50 mt-3 uppercase tracking-wide font-medium">Équipe Maya</div>
+        <CountrySwitcher />
       </div>
 
       <nav className="flex-1 px-3 py-5 space-y-1">

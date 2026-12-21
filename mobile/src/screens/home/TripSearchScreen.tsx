@@ -4,8 +4,10 @@ import { colors, typography } from '../../theme/colors';
 import TripCard from '../../components/TripCard';
 import { api } from '../../services/api';
 import { Trip } from '../../types';
+import { useTranslation } from 'react-i18next';
 
 export default function TripSearchScreen({ route, navigation }: any) {
+  const { t } = useTranslation();
   const { type, origin, destination } = route.params || {};
   const [trips, setTrips] = useState<Trip[]>([]);
   const [loading, setLoading] = useState(true);
@@ -26,10 +28,10 @@ export default function TripSearchScreen({ route, navigation }: any) {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>‹ Retour</Text></Pressable>
-        <Text style={typography.display}>Trajets disponibles</Text>
+        <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>{t('screens.retour')}</Text></Pressable>
+        <Text style={typography.display}>{t('screens.trajetsDisponibles')}</Text>
         <Text style={typography.bodyMuted}>
-          {origin || 'Départ'} → {destination || 'Toutes destinations'}
+          {origin || t('screens.depart')} → {destination || t('screens.toutesDestinations')}
         </Text>
       </View>
 
@@ -44,9 +46,7 @@ export default function TripSearchScreen({ route, navigation }: any) {
             <TripCard trip={item} onPress={() => navigation.navigate('Booking', { vehicle: item.vehicle, trip: item })} />
           )}
           ListEmptyComponent={
-            <Text style={typography.bodyMuted}>
-              Aucun trajet trouvé. Essayez une autre date ou consultez directement une agence.
-            </Text>
+            <Text style={typography.bodyMuted}>{t('screens.aucunTrajetTrouveEssayezUneAutre')}</Text>
           }
         />
       )}

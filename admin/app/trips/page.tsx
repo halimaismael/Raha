@@ -5,6 +5,8 @@ import Modal from '../../components/Modal';
 import Badge, { BadgeTone } from '../../components/Badge';
 import EmptyState from '../../components/EmptyState';
 import { api } from '../../lib/api';
+import { useAuth } from '../../context/AuthContext';
+import { formatMoney, formatDateTime, toMinor, currencyLabel, zonedLocalToISO } from '../../lib/country';
 import { IconPlus } from '../../components/Icons';
 
 interface Trip {
@@ -28,6 +30,7 @@ const STATUS_TONE: Record<string, BadgeTone> = {
 };
 
 export default function TripsPage() {
+  const { country } = useAuth();
   const [trips, setTrips] = useState<Trip[]>([]);
   const [vehicles, setVehicles] = useState<VehicleOption[]>([]);
   const [open, setOpen] = useState(false);
@@ -52,7 +55,11 @@ export default function TripsPage() {
     e.preventDefault();
     setSaving(true);
     try {
-      await api.post('/trips', form);
+      await api.post('/trips', {
+        ...form,
+        departureTime: zonedLocalToISO(form.departureTime, country),
+        pricePerSeat: toMinor(form.pricePerSeat, country),
+      });
       setOpen(false);
       setForm(emptyForm);
       load();
@@ -101,9 +108,9 @@ export default function TripsPage() {
               <tr key={t.id} className="border-t border-line hover:bg-sand/50 transition-colors">
                 <td className="px-6 py-4 font-semibold">{t.originName} → {t.destinationName}</td>
                 <td className="px-6 py-4">{t.vehicle.brand} {t.vehicle.model}</td>
-                <td className="px-6 py-4">{new Date(t.departureTime).toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</td>
+                <td className="px-6 py-4">{formatDateTime(t.departureTime, country, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</td>
                 <td className="px-6 py-4">{t.bookedSeats}/{t.totalSeats}</td>
-                <td className="px-6 py-4">{t.pricePerSeat.toLocaleString('fr-FR')} KMF</td>
+                <td className="px-6 py-4">{formatMoney(t.pricePerSeat, country, (t as any).currency)}</td>
                 <td className="px-6 py-4">
                   <Badge label={STATUS_LABELS[t.status] ?? t.status} tone={STATUS_TONE[t.status] ?? 'neutral'} />
                 </td>
@@ -147,7 +154,7 @@ export default function TripsPage() {
             <input required type="datetime-local" value={form.departureTime} onChange={(e) => setForm({ ...form, departureTime: e.target.value })} className="w-full mt-1 px-4 py-2.5 rounded-xl border border-line text-sm focus:outline-none focus:ring-2 focus:ring-coral focus:border-transparent transition-shadow" />
           </div>
           <div>
-            <label className="text-xs font-semibold text-slate uppercase">Prix par place (KMF)</label>
+            <label className="text-xs font-semibold text-slate uppercase">Prix par place ({currencyLabel(country)})</label>
             <input required type="number" value={form.pricePerSeat} onChange={(e) => setForm({ ...form, pricePerSeat: e.target.value })} className="w-full mt-1 px-4 py-2.5 rounded-xl border border-line text-sm focus:outline-none focus:ring-2 focus:ring-coral focus:border-transparent transition-shadow" />
           </div>
           <p className="text-xs text-slate">

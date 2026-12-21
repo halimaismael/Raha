@@ -2,8 +2,10 @@ import React from 'react';
 import { View, Text, StyleSheet, Pressable, Alert, ScrollView } from 'react-native';
 import { colors, radius, typography } from '../../theme/colors';
 import { useAuth } from '../../context/AuthContext';
+import { useTranslation } from 'react-i18next';
 
 export default function ProProfileScreen({ navigation }: any) {
+  const { t } = useTranslation();
   const { role, driverProfile, independentProfile, logout } = useAuth();
   const isIndependent = role === 'INDEPENDENT_DRIVER';
   const name = isIndependent
@@ -19,40 +21,40 @@ export default function ProProfileScreen({ navigation }: any) {
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>{name ? name.split(' ').map((p) => p.charAt(0)).slice(0, 2).join('') : '🚐'}</Text>
         </View>
-        <Text style={typography.h1}>{name || 'Mon profil'}</Text>
+        <Text style={typography.h1}>{name || t('screens.monProfil')}</Text>
         {!!phone && <Text style={typography.bodyMuted}>{phone}</Text>}
         {!!agencyName && <Text style={styles.agencyTag}>🏢 {agencyName}</Text>}
       </View>
 
       {professionalCode ? (
         <View style={styles.codeCard}>
-          <Text style={styles.codeLabel}>Identifiant professionnel Raha</Text>
+          <Text style={styles.codeLabel}>{t('screens.identifiantProfessionnelRaha')}</Text>
           <Text style={styles.codeValue}>{professionalCode}</Text>
         </View>
       ) : isIndependent && (
         <View style={[styles.codeCard, styles.codeCardPending]}>
-          <Text style={styles.codeLabel}>Identifiant professionnel Raha</Text>
-          <Text style={styles.codePendingValue}>⏳ En attente de validation par Raha</Text>
-          <Text style={styles.codePendingSub}>Vous pouvez déjà utiliser l'application. Votre identifiant vous sera attribué après vérification de votre dossier.</Text>
+          <Text style={styles.codeLabel}>{t('screens.identifiantProfessionnelRaha')}</Text>
+          <Text style={styles.codePendingValue}>{t('screens.enAttenteDeValidationParRaha')}</Text>
+          <Text style={styles.codePendingSub}>{t('screens.vousPouvezDejaUtiliserLApplication')}</Text>
         </View>
       )}
 
       <View style={styles.menu}>
-        <MenuItem label="Mes réservations" icon="🎫" onPress={() => navigation.navigate('ProBookingsTab')} />
-        <MenuItem label="Mes disponibilités" icon="🗓️" onPress={() => navigation.navigate('ProAvailability')} />
-        {isIndependent && <MenuItem label="Mes véhicules" icon="🚗" onPress={() => navigation.navigate('ProVehicles')} />}
-        {isIndependent && <MenuItem label="Mes tarifs" icon="💰" onPress={() => navigation.navigate('ProPricing')} />}
-        <MenuItem label="Aide & support" icon="🆘" onPress={() => {}} />
+        <MenuItem label={t('screens.mesReservations')} icon="🎫" onPress={() => navigation.navigate('ProBookingsTab')} />
+        <MenuItem label={t('screens.mesDisponibilites')} icon="🗓️" onPress={() => navigation.navigate('ProAvailability')} />
+        {isIndependent && <MenuItem label={t('screens.mesVehicules')} icon="🚗" onPress={() => navigation.navigate('ProVehicles')} />}
+        {isIndependent && <MenuItem label={t('screens.mesTarifs')} icon="💰" onPress={() => navigation.navigate('ProPricing')} />}
+        <MenuItem label={t('screens.aideSupport')} icon="🆘" onPress={() => {}} />
       </View>
 
       <Pressable
         style={styles.logoutBtn}
-        onPress={() => Alert.alert('Déconnexion', 'Voulez-vous vraiment vous déconnecter ?', [
-          { text: 'Annuler', style: 'cancel' },
-          { text: 'Se déconnecter', style: 'destructive', onPress: logout },
+        onPress={() => Alert.alert(t('screens.deconnexion'), t('screens.voulezVousVraimentVousDeconnecter'), [
+          { text: t('screens.annuler'), style: 'cancel' },
+          { text: t('screens.seDeconnecter'), style: 'destructive', onPress: logout },
         ])}
       >
-        <Text style={styles.logoutText}>Se déconnecter</Text>
+        <Text style={styles.logoutText}>{t('screens.seDeconnecter')}</Text>
       </Pressable>
     </ScrollView>
   );

@@ -1,23 +1,21 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, Linking } from 'react-native';
-import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
+import MapView, { Marker, Polyline } from 'react-native-maps';
+import { MAP_PROVIDER } from '../../constants/map';
 import { colors, radius, typography } from '../../theme/colors';
 import { getSocket, joinTripRoom, leaveTripRoom } from '../../services/socket';
 import { api } from '../../services/api';
 import { Booking } from '../../types';
-
-// Centre par défaut : Grande Comore (Ngazidja)
-const GRANDE_COMORE_REGION = {
-  latitude: -11.65,
-  longitude: 43.33,
-  latitudeDelta: 0.5,
-  longitudeDelta: 0.5,
-};
+import { useCountry } from '../../context/CountryContext';
+import { useTranslation } from 'react-i18next';
 
 export default function TripTrackingScreen({ route }: any) {
+  const { t } = useTranslation();
   const { booking }: { booking: Booking } = route.params;
   const trip = booking.trip;
   const mapRef = useRef<MapView>(null);
+  // Centre par défaut : la carte du pays choisi
+  const { country } = useCountry();
 
   // booking.agency est absent pour un véhicule de chauffeur indépendant — on
   // retombe alors sur le nom/téléphone du chauffeur (indépendant ou
@@ -26,7 +24,7 @@ export default function TripTrackingScreen({ route }: any) {
   const ownerName = booking.agency?.name
     || (booking.independentDriver ? `${booking.independentDriver.firstName} ${booking.independentDriver.lastName}` : null)
     || booking.driver?.name
-    || 'Votre chauffeur';
+    || t('screens.votreChauffeur');
   const contactPhone = booking.driver?.phone || booking.independentDriver?.phone || booking.agency?.phone || null;
 
   const [vehiclePosition, setVehiclePosition] = useState<{ lat: number; lng: number } | null>(null);
@@ -58,23 +56,23 @@ export default function TripTrackingScreen({ route }: any) {
 
   const initialRegion = origin
     ? { latitude: origin.latitude, longitude: origin.longitude, latitudeDelta: 0.15, longitudeDelta: 0.15 }
-    : GRANDE_COMORE_REGION;
+    : country.map;
 
   return (
     <View style={styles.container}>
       <MapView
         ref={mapRef}
         style={StyleSheet.absoluteFillObject}
-        provider={PROVIDER_GOOGLE}
+        provider={MAP_PROVIDER}
         initialRegion={initialRegion}
       >
-        {origin && <Marker coordinate={origin} title="Départ" pinColor={colors.coral} />}
-        {destination && <Marker coordinate={destination} title="Arrivée" pinColor={colors.ocean} />}
+        {origin && <Marker coordinate={origin} title={t('screens.depart')} pinColor={colors.coral} />}
+        {destination && <Marker coordinate={destination} title={t('screens.arrivee')} pinColor={colors.ocean} />}
         {origin && destination && (
           <Polyline coordinates={[origin, destination]} strokeColor={colors.lagoon} strokeWidth={4} lineDashPattern={[8, 6]} />
         )}
         {vehiclePosition && (
-          <Marker coordinate={{ latitude: vehiclePosition.lat, longitude: vehiclePosition.lng }} title="Votre véhicule" >
+          <Marker coordinate={{ latitude: vehiclePosition.lat, longitude: vehiclePosition.lng }} title={t('screens.votreVehicule')} >
             <View style={styles.vehicleMarker}>
               <Text style={{ fontSize: 18 }}>🚐</Text>
             </View>
@@ -86,12 +84,12 @@ export default function TripTrackingScreen({ route }: any) {
         <View style={styles.statusRow}>
           <View style={styles.liveDot} />
           <Text style={styles.statusText}>
-            {vehiclePosition ? 'Véhicule en approche — suivi en direct' : 'En attente de la position du véhicule...'}
+            {vehiclePosition ? t('screens.vehiculeEnApprocheSuiviEnDirect') : t('screens.enAttenteDeLaPositionDu')}
           </Text>
         </View>
         <Text style={typography.h2}>{ownerName}</Text>
         <Text style={typography.bodyMuted}>
-          {trip ? `${trip.originName} → ${trip.destinationName}` : 'Course privée'}
+          {trip ? `${trip.originName} → ${trip.destinationName}` : t('screens.coursePrivee')}
         </Text>
       </View>
 
@@ -100,7 +98,7 @@ export default function TripTrackingScreen({ route }: any) {
           <View style={styles.driverAvatar}><Text style={{ fontSize: 22 }}>👤</Text></View>
           <View style={{ flex: 1 }}>
             <Text style={typography.h2}>{booking.vehicle.brand} {booking.vehicle.model}</Text>
-            <Text style={typography.bodyMuted}>Réf. réservation : {booking.reference}</Text>
+            <Text style={typography.bodyMuted}>{t('screens.refReservation')}{' '}{booking.reference}</Text>
           </View>
           {!!contactPhone && (
             <Pressable style={styles.callBtn} onPress={() => Linking.openURL(`tel:${contactPhone}`)}>

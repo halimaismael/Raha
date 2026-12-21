@@ -1,21 +1,24 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, StyleSheet, Pressable, Alert, KeyboardAvoidingView, Platform } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { colors, radius, typography } from '../../theme/colors';
 import { useAuth } from '../../context/AuthContext';
+import PhoneInput from '../../components/PhoneInput';
 
 export default function LoginScreen({ navigation }: any) {
   const { login } = useAuth();
+  const { t } = useTranslation();
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
   async function handleLogin() {
-    if (!phone || !password) return Alert.alert('Champs requis', 'Entrez votre numéro et mot de passe.');
+    if (!phone || !password) return Alert.alert(t('common.requiredFields'), t('auth.enterPhonePassword'));
     setLoading(true);
     try {
       await login(phone, password);
     } catch (err: any) {
-      Alert.alert('Connexion impossible', err?.response?.data?.message || 'Vérifiez vos identifiants.');
+      Alert.alert(t('auth.loginFailed'), err?.response?.data?.message || t('auth.checkCredentials'));
     } finally {
       setLoading(false);
     }
@@ -23,20 +26,14 @@ export default function LoginScreen({ navigation }: any) {
 
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Text style={styles.h1}>Connexion</Text>
-      <Text style={styles.bodyMuted}>Accédez à vos réservations et suivez vos trajets.</Text>
+      <Text style={styles.h1}>{t('auth.loginTitle')}</Text>
+      <Text style={styles.bodyMuted}>{t('auth.loginSubtitle')}</Text>
 
-      <Text style={styles.label}>Numéro de téléphone</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="+269 3XX XX XX"
-        keyboardType="phone-pad"
-        value={phone}
-        onChangeText={setPhone}
-        placeholderTextColor={colors.slate}
-      />
+      <Text style={styles.label}>{t('phone.label')}</Text>
+      {/* Indicatif du pays choisi par défaut, modifiable ; envoyé au format E.164 */}
+      <PhoneInput value={phone} onChange={(v) => setPhone(v)} />
 
-      <Text style={styles.label}>Mot de passe</Text>
+      <Text style={styles.label}>{t('auth.password')}</Text>
       <TextInput
         style={styles.input}
         placeholder="••••••••"
@@ -47,11 +44,11 @@ export default function LoginScreen({ navigation }: any) {
       />
 
       <Pressable style={styles.primaryBtn} onPress={handleLogin} disabled={loading}>
-        <Text style={styles.primaryBtnText}>{loading ? 'Connexion...' : 'Se connecter'}</Text>
+        <Text style={styles.primaryBtnText}>{loading ? t('auth.loggingIn') : t('auth.login')}</Text>
       </Pressable>
 
       <Pressable onPress={() => navigation.navigate('Register')}>
-        <Text style={styles.link}>Pas encore de compte ? <Text style={{ fontWeight: '700' }}>S'inscrire</Text></Text>
+        <Text style={styles.link}>{t('auth.noAccount')} <Text style={{ fontWeight: '700' }}>{t('auth.signUp')}</Text></Text>
       </Pressable>
     </KeyboardAvoidingView>
   );

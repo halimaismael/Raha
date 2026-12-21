@@ -4,10 +4,15 @@ import * as Location from 'expo-location';
 import { colors, radius, typography } from '../../theme/colors';
 import { api } from '../../services/api';
 import { Vehicle } from '../../types';
+import { useCountry } from '../../context/CountryContext';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 
-const TYPE_LABELS: Record<string, string> = { BUS: 'Bus', TAXI: 'Taxi', VOITURE: 'Voiture', CAMION: 'Camion' };
+const TYPE_LABELS = (): Record<string, string> => ({ BUS: i18n.t('screens.bus'), TAXI: i18n.t('screens.taxi'), VOITURE: i18n.t('screens.voiture'), CAMION: i18n.t('screens.camion') });
 
 export default function AvailableVehiclesScreen({ route, navigation }: any) {
+  const { t } = useTranslation();
+  const { formatMoney } = useCountry();
   const {
     type, purpose, title, ownerType, scheduledDateISO,
     pickupName, destinationName, pickupLat, pickupLng,
@@ -49,20 +54,17 @@ export default function AvailableVehiclesScreen({ route, navigation }: any) {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>‹ Retour</Text></Pressable>
-        <Text style={typography.display}>{title || 'Véhicules disponibles'}</Text>
+        <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>{t('screens.retour')}</Text></Pressable>
+        <Text style={typography.display}>{title || t('screens.vehiculesDisponibles')}</Text>
         <Text style={typography.bodyMuted}>
-          {vehicles.length} véhicule{vehicles.length > 1 ? 's' : ''} correspondant{vehicles.length > 1 ? 's' : ''} à votre demande
-        </Text>
+          {vehicles.length}{' '}{t('screens.vehicule')}{vehicles.length > 1 ? 's' : ''}{' '}{t('screens.correspondant')}{vehicles.length > 1 ? 's' : ''}{' '}{t('screens.aVotreDemande')}</Text>
         {!!pickupName && (
           <Text style={styles.routeSummary}>
             📍 {pickupName}{destinationName ? ` → ${destinationName}` : ''}
           </Text>
         )}
         {locationDenied && (
-          <Text style={styles.locationWarning}>
-            Activez la localisation pour voir le temps d'arrivée estimé de chaque véhicule.
-          </Text>
+          <Text style={styles.locationWarning}>{t('screens.activezLaLocalisationPourVoirLe')}</Text>
         )}
       </View>
 
@@ -94,29 +96,28 @@ export default function AvailableVehiclesScreen({ route, navigation }: any) {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={typography.h2}>{item.brand} {item.model}</Text>
-                  <Text style={typography.bodyMuted}>{item.agency?.name} · {TYPE_LABELS[item.type]}</Text>
+                  <Text style={typography.bodyMuted}>{item.agency?.name} · {TYPE_LABELS()[item.type]}</Text>
                   <View style={styles.tagsRow}>
                     <View style={[styles.tag, item.agency?.type === 'PARTICULIER' ? styles.tagParticulier : styles.tagAgence]}>
-                      <Text style={styles.tagText}>{item.agency?.type === 'PARTICULIER' ? 'Particulier' : 'Agence'}</Text>
+                      <Text style={styles.tagText}>{item.agency?.type === 'PARTICULIER' ? t('screens.particulier2') : t('screens.agence2')}</Text>
                     </View>
                     {item.drivers && item.drivers.length > 0 && (
                       <Text style={styles.driverName}>🧑‍✈️ {item.drivers[0].name}</Text>
                     )}
                   </View>
                 </View>
-                <Text style={styles.price}>{item.basePrice.toLocaleString('fr-FR')}{'\n'}KMF</Text>
+                <Text style={styles.price}>{formatMoney(item.basePrice, item.currency)}</Text>
               </View>
 
               <View style={styles.footer}>
                 {item.etaMinutes != null ? (
                   <View style={styles.etaBadge}>
                     <Text style={styles.etaIcon}>🕐</Text>
-                    <Text style={styles.etaText}>
-                      Arrive en ~{item.etaMinutes} min {item.distanceKm != null ? `(${item.distanceKm} km)` : ''}
+                    <Text style={styles.etaText}>{t('screens.arriveEn')}{item.etaMinutes} min {item.distanceKm != null ? `(${item.distanceKm} km)` : ''}
                     </Text>
                   </View>
                 ) : (
-                  <Text style={typography.caption}>Temps d'arrivée non disponible</Text>
+                  <Text style={typography.caption}>{t('screens.tempsDArriveeNonDisponible')}</Text>
                 )}
                 <View style={styles.featuresRow}>
                   {item.features?.slice(0, 2).map((f) => (
@@ -126,7 +127,7 @@ export default function AvailableVehiclesScreen({ route, navigation }: any) {
               </View>
             </Pressable>
           )}
-          ListEmptyComponent={<Text style={typography.bodyMuted}>Aucun véhicule disponible pour ce type de trajet pour le moment.</Text>}
+          ListEmptyComponent={<Text style={typography.bodyMuted}>{t('screens.aucunVehiculeDisponiblePourCeType')}</Text>}
         />
       )}
     </View>

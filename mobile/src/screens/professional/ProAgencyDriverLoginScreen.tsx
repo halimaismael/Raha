@@ -2,20 +2,22 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, StyleSheet, Pressable, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import { colors, radius, typography } from '../../theme/colors';
 import { useAuth } from '../../context/AuthContext';
+import { useTranslation } from 'react-i18next';
 
 export default function ProAgencyDriverLoginScreen({ navigation }: any) {
+  const { t } = useTranslation();
   const { loginDriver } = useAuth();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
   async function handleLogin() {
-    if (!identifier || !password) return Alert.alert('Champs requis', 'Entrez votre identifiant et votre mot de passe.');
+    if (!identifier || !password) return Alert.alert(t('screens.champsRequis'), t('screens.entrezVotreIdentifiantEtVotreMot'));
     setLoading(true);
     try {
       await loginDriver(identifier, password);
     } catch (err: any) {
-      Alert.alert('Connexion impossible', err?.response?.data?.message || "Vérifiez vos identifiants, ou contactez votre agence si votre compte n'est pas encore activé.");
+      Alert.alert(t('screens.connexionImpossible'), err?.response?.data?.message || t('screens.verifiezVosIdentifiantsOuContactezVotre'));
     } finally {
       setLoading(false);
     }
@@ -23,12 +25,10 @@ export default function ProAgencyDriverLoginScreen({ navigation }: any) {
 
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Text style={styles.h1}>Chauffeur d'agence</Text>
-      <Text style={styles.bodyMuted}>
-        Connectez-vous avec votre identifiant professionnel Raha (RAHA-PA-xxxxxx), fourni par votre agence, et votre mot de passe.
-      </Text>
+      <Text style={styles.h1}>{t('screens.chauffeurDAgence')}</Text>
+      <Text style={styles.bodyMuted}>{t('screens.connectezVousAvecVotreIdentifiantProfessionnel')}</Text>
 
-      <Text style={styles.label}>Identifiant professionnel</Text>
+      <Text style={styles.label}>{t('screens.identifiantProfessionnel')}</Text>
       <TextInput
         style={styles.input}
         placeholder="RAHA-PA-000123"
@@ -38,7 +38,7 @@ export default function ProAgencyDriverLoginScreen({ navigation }: any) {
         placeholderTextColor={colors.slate}
       />
 
-      <Text style={styles.label}>Mot de passe</Text>
+      <Text style={styles.label}>{t('screens.motDePasse')}</Text>
       <TextInput
         style={styles.input}
         placeholder="••••••••"
@@ -49,17 +49,15 @@ export default function ProAgencyDriverLoginScreen({ navigation }: any) {
       />
 
       <Pressable style={styles.primaryBtn} onPress={handleLogin} disabled={loading}>
-        <Text style={styles.primaryBtnText}>{loading ? 'Connexion...' : 'Se connecter'}</Text>
+        <Text style={styles.primaryBtnText}>{loading ? t('screens.connexion') : t('screens.seConnecter')}</Text>
       </Pressable>
 
       <View style={styles.infoBox}>
-        <Text style={styles.infoText}>
-          ℹ️ Pas encore de compte ? Votre agence doit d'abord vous ajouter comme chauffeur puis activer votre accès depuis son tableau de bord Raha.
-        </Text>
+        <Text style={styles.infoText}>{t('screens.pasEncoreDeCompteVotreAgence')}</Text>
       </View>
 
       <Pressable onPress={() => navigation.goBack()}>
-        <Text style={styles.link}>‹ Retour</Text>
+        <Text style={styles.link}>{t('screens.retour')}</Text>
       </Pressable>
     </KeyboardAvoidingView>
   );

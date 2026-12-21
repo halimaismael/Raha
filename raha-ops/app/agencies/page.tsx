@@ -4,6 +4,7 @@ import DashboardShell from '../../components/DashboardShell';
 import EmptyState from '../../components/EmptyState';
 import Badge, { BadgeTone } from '../../components/Badge';
 import { api } from '../../lib/api';
+import { useAuth } from '../../context/AuthContext';
 
 interface Agency {
   id: string;
@@ -12,6 +13,7 @@ interface Agency {
   type: 'AGENCE' | 'PARTICULIER';
   status: 'PENDING' | 'APPROVED' | 'SUSPENDED';
   city: string | null;
+  countryId?: string;
   phone: string | null;
   email: string | null;
   createdAt: string;
@@ -29,6 +31,7 @@ export default function AgenciesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const { countryOf } = useAuth();
 
   async function load() {
     setLoading(true);
@@ -91,7 +94,7 @@ export default function AgenciesPage() {
               <tr className="text-left text-xs text-slate uppercase tracking-wide border-b border-line">
                 <th className="px-6 py-3 font-semibold">Nom</th>
                 <th className="px-6 py-3 font-semibold">Type</th>
-                <th className="px-6 py-3 font-semibold">Ville</th>
+                <th className="px-6 py-3 font-semibold">Pays / ville</th>
                 <th className="px-6 py-3 font-semibold">Contact</th>
                 <th className="px-6 py-3 font-semibold">Flotte</th>
                 <th className="px-6 py-3 font-semibold">Statut</th>
@@ -106,7 +109,7 @@ export default function AgenciesPage() {
                     <div className="text-xs text-slate">{a.professionalCode || '—'}</div>
                   </td>
                   <td className="px-6 py-4 text-slate">{a.type === 'PARTICULIER' ? 'Particulier' : 'Agence'}</td>
-                  <td className="px-6 py-4 text-slate">{a.city || '—'}</td>
+                  <td className="px-6 py-4 text-slate">{countryOf(a.countryId)?.flag} {a.city || '—'}</td>
                   <td className="px-6 py-4 text-slate">
                     <div>{a.phone || '—'}</div>
                     <div className="text-xs">{a.email || ''}</div>

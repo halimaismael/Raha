@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, View, Text, Pressable, StyleSheet, Animated, Easing, Dimensions, Image, ScrollView } from 'react-native';
 import { colors, radius } from '../theme/colors';
+import { useTranslation } from 'react-i18next';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const MENU_WIDTH = Math.min(300, SCREEN_WIDTH * 0.8);
@@ -28,6 +29,7 @@ export default function SideMenu({
   onClose: () => void;
   items: SideMenuItem[];
 }) {
+  const { t } = useTranslation();
   const translateX = useRef(new Animated.Value(-MENU_WIDTH)).current;
   const backdropOpacity = useRef(new Animated.Value(0)).current;
   const [rendered, setRendered] = useState(visible);
@@ -64,8 +66,8 @@ export default function SideMenu({
               <Image source={require('../../assets/logo-mark.png')} style={styles.logo} resizeMode="contain" />
             </View>
             <View>
-              <Text style={styles.brand}>RAHA</Text>
-              <Text style={styles.tagline}>Votre trajet, notre priorité</Text>
+              <Text style={styles.brand}>MAYA</Text>
+              <Text style={styles.tagline}>{t('screens.votreTrajetNotrePriorite')}</Text>
             </View>
           </View>
 
@@ -110,7 +112,7 @@ export default function SideMenu({
           </ScrollView>
 
           <View style={styles.footer}>
-            <Text style={styles.footerText}>Raha — Votre trajet, notre priorité</Text>
+            <Text style={styles.footerText}>{t('screens.rahaVotreTrajetNotrePriorite')}</Text>
           </View>
         </Animated.View>
       </View>
@@ -142,8 +144,8 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.line,
   },
   logoBadge: {
-    width: 40, height: 40, borderRadius: radius.md, backgroundColor: colors.ocean,
-    alignItems: 'center', justifyContent: 'center', padding: 6,
+    width: 40, height: 40, borderRadius: radius.md, overflow: 'hidden',
+    alignItems: 'center', justifyContent: 'center',
   },
   logo: { width: '100%', height: '100%' },
   brand: { fontSize: 16, fontWeight: '800', color: colors.charcoal, letterSpacing: 1 },

@@ -1,34 +1,33 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable, Image, ScrollView } from 'react-native';
 import { colors, radius, typography } from '../../theme/colors';
+import { useTranslation } from 'react-i18next';
 
 // Écran d'explication affiché avant de lancer une location de voiture
 // (service "Louer une voiture" de MesServicesScreen / raccourci du menu latéral).
 export default function RentalIntroScreen({ navigation }: any) {
+  const { t } = useTranslation();
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ padding: 20, paddingTop: 60, paddingBottom: 40 }}>
-      <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>‹ Retour</Text></Pressable>
+      <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>{t('screens.retour')}</Text></Pressable>
 
       <Image source={require('../../../assets/services/location.jpg')} style={styles.image} resizeMode="cover" />
 
-      <Text style={typography.display}>Louer une voiture et déplacez-vous en toute simplicité</Text>
-      <Text style={styles.body}>
-        Choisissez un véhicule mis en location par une agence ou par un particulier, pour la durée qui vous
-        convient. Vous payez selon le nombre de jours et le kilométrage effectué, en toute transparence.
-      </Text>
+      <Text style={typography.display}>{t('screens.louerUneVoitureEtDeplacezVous')}</Text>
+      <Text style={styles.body}>{t('screens.choisissezUnVehiculeMisEnLocation')}</Text>
 
       <View style={styles.stepsCard}>
-        <Step icon="🏢" text="Choisissez une agence ou un particulier" />
-        <Step icon="🚘" text="Filtrez par marque et type de véhicule" />
-        <Step icon="🗓️" text="Sélectionnez vos dates parmi les périodes disponibles" />
-        <Step icon="💳" text="Voyez le prix total avant de confirmer" />
+        <Step icon="🏢" text={t('screens.choisissezUneAgenceOuUnParticulier')} />
+        <Step icon="🚘" text={t('screens.filtrezParMarqueEtTypeDe')} />
+        <Step icon="🗓️" text={t('screens.selectionnezVosDatesParmiLesPeriodes')} />
+        <Step icon="💳" text={t('screens.voyezLePrixTotalAvantDe')} />
       </View>
 
       <Pressable
         style={styles.cta}
         onPress={() => navigation.navigate('RentalProviderChoice')}
       >
-        <Text style={styles.ctaText}>Continuer</Text>
+        <Text style={styles.ctaText}>{t('screens.continuer')}</Text>
       </Pressable>
     </ScrollView>
   );

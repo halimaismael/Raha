@@ -2,8 +2,12 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, StyleSheet, Pressable, Alert, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { colors, radius, typography } from '../../theme/colors';
 import { useAuth } from '../../context/AuthContext';
+import { useCountry } from '../../context/CountryContext';
+import { useTranslation } from 'react-i18next';
 
 export default function ProIndependentAuthScreen({ navigation }: any) {
+  const { t } = useTranslation();
+  const { country } = useCountry();
   const { loginIndependentDriver, registerIndependentDriver } = useAuth();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [firstName, setFirstName] = useState('');
@@ -16,12 +20,12 @@ export default function ProIndependentAuthScreen({ navigation }: any) {
   const [loading, setLoading] = useState(false);
 
   async function handleLogin() {
-    if (!identifier || !password) return Alert.alert('Champs requis', 'Entrez votre identifiant et votre mot de passe.');
+    if (!identifier || !password) return Alert.alert(t('screens.champsRequis'), t('screens.entrezVotreIdentifiantEtVotreMot'));
     setLoading(true);
     try {
       await loginIndependentDriver(identifier, password);
     } catch (err: any) {
-      Alert.alert('Connexion impossible', err?.response?.data?.message || 'Vérifiez vos identifiants.');
+      Alert.alert(t('screens.connexionImpossible'), err?.response?.data?.message || t('screens.verifiezVosIdentifiants'));
     } finally {
       setLoading(false);
     }
@@ -29,21 +33,22 @@ export default function ProIndependentAuthScreen({ navigation }: any) {
 
   async function handleRegister() {
     if (!firstName || !lastName || !identifier || !password) {
-      return Alert.alert('Champs requis', 'Merci de remplir tous les champs.');
+      return Alert.alert(t('screens.champsRequis'), t('screens.merciDeRemplirTousLesChamps'));
     }
     setLoading(true);
     try {
       await registerIndependentDriver({
         firstName, lastName, phone: identifier, password,
+        countryId: country.id,
         zones: zones ? zones.split(',').map((z) => z.trim()).filter(Boolean) : [],
       });
       Alert.alert(
-        'Inscription reçue',
-        "Votre dossier va être vérifié par notre équipe. Une fois validé, vous recevrez votre identifiant professionnel Raha (RAHA-CH-xxxxxx) — reconnectez-vous alors avec cet identifiant (ou votre numéro) et le mot de passe que vous venez de créer.",
-        [{ text: 'Me connecter', onPress: () => { setPassword(''); setMode('login'); } }]
+        t('screens.inscriptionRecue'),
+        t('screens.votreDossierVaEtreVerifiePar'),
+        [{ text: t('screens.meConnecter'), onPress: () => { setPassword(''); setMode('login'); } }]
       );
     } catch (err: any) {
-      Alert.alert('Inscription impossible', err?.response?.data?.message || 'Réessayez.');
+      Alert.alert(t('screens.inscriptionImpossible'), err?.response?.data?.message || t('screens.reessayez'));
     } finally {
       setLoading(false);
     }
@@ -52,63 +57,61 @@ export default function ProIndependentAuthScreen({ navigation }: any) {
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
-        <Text style={styles.h1}>Chauffeur indépendant</Text>
+        <Text style={styles.h1}>{t('screens.chauffeurIndependant')}</Text>
         <Text style={styles.bodyMuted}>
-          {mode === 'login' ? 'Connectez-vous à votre espace professionnel.' : 'Créez votre compte. Votre dossier sera ensuite vérifié par Raha.'}
+          {mode === 'login' ? t('screens.connectezVousAVotreEspaceProfessionnel') : t('screens.creezVotreCompteVotreDossierSera')}
         </Text>
 
         <View style={styles.tabs}>
           <Pressable style={[styles.tab, mode === 'login' && styles.tabActive]} onPress={() => setMode('login')}>
-            <Text style={[styles.tabText, mode === 'login' && styles.tabTextActive]}>Se connecter</Text>
+            <Text style={[styles.tabText, mode === 'login' && styles.tabTextActive]}>{t('screens.seConnecter')}</Text>
           </Pressable>
           <Pressable style={[styles.tab, mode === 'register' && styles.tabActive]} onPress={() => setMode('register')}>
-            <Text style={[styles.tabText, mode === 'register' && styles.tabTextActive]}>Créer un compte</Text>
+            <Text style={[styles.tabText, mode === 'register' && styles.tabTextActive]}>{t('screens.creerUnCompte')}</Text>
           </Pressable>
         </View>
 
         {mode === 'register' && (
           <>
-            <Text style={styles.label}>Prénom</Text>
+            <Text style={styles.label}>{t('screens.prenom')}</Text>
             <TextInput style={styles.input} value={firstName} onChangeText={setFirstName} placeholder="Ali" placeholderTextColor={colors.slate} />
-            <Text style={styles.label}>Nom</Text>
+            <Text style={styles.label}>{t('screens.nom')}</Text>
             <TextInput style={styles.input} value={lastName} onChangeText={setLastName} placeholder="Mohamed" placeholderTextColor={colors.slate} />
           </>
         )}
 
-        <Text style={styles.label}>{mode === 'login' ? 'Identifiant professionnel (RAHA-CH-xxxxxx) ou numéro (avant validation)' : 'Numéro de téléphone'}</Text>
+        <Text style={styles.label}>{mode === 'login' ? t('screens.identifiantProfessionnelRahaChXxxxxxOu') : t('screens.numeroDeTelephone')}</Text>
         <TextInput
           style={styles.input}
           value={identifier}
           onChangeText={setIdentifier}
-          placeholder={mode === 'login' ? 'RAHA-CH-000123 ou +269 3XX XX XX' : '+269 3XX XX XX'}
+          placeholder={mode === 'login' ? t('screens.rahaCh000123Ou', { v0: country.dialCode }) : `${country.dialCode} …`}
           keyboardType={mode === 'login' ? 'default' : 'phone-pad'}
           autoCapitalize="characters"
           placeholderTextColor={colors.slate}
         />
         {mode === 'login' && (
-          <Text style={styles.hint}>
-            Une fois votre dossier validé, seul votre identifiant RAHA-CH-xxxxxx fonctionne (le numéro de téléphone n'est plus accepté).
-          </Text>
+          <Text style={styles.hint}>{t('screens.uneFoisVotreDossierValideSeul')}</Text>
         )}
 
-        <Text style={styles.label}>Mot de passe</Text>
+        <Text style={styles.label}>{t('screens.motDePasse')}</Text>
         <TextInput style={styles.input} value={password} onChangeText={setPassword} placeholder="••••••••" secureTextEntry placeholderTextColor={colors.slate} />
 
         {mode === 'register' && (
           <>
-            <Text style={styles.label}>Zones desservies (séparées par des virgules)</Text>
-            <TextInput style={styles.input} value={zones} onChangeText={setZones} placeholder="Moroni, Mitsamiouli" placeholderTextColor={colors.slate} />
+            <Text style={styles.label}>{t('screens.zonesDesserviesSepareesParDesVirgules')}</Text>
+            <TextInput style={styles.input} value={zones} onChangeText={setZones} placeholder={country.cities.slice(0, 2).map((c) => c.name).join(', ')} placeholderTextColor={colors.slate} />
           </>
         )}
 
         <Pressable style={styles.primaryBtn} onPress={mode === 'login' ? handleLogin : handleRegister} disabled={loading}>
           <Text style={styles.primaryBtnText}>
-            {loading ? 'Veuillez patienter...' : mode === 'login' ? 'Se connecter' : 'Créer mon compte professionnel'}
+            {loading ? t('screens.veuillezPatienter') : mode === 'login' ? t('screens.seConnecter') : t('screens.creerMonCompteProfessionnel')}
           </Text>
         </Pressable>
 
         <Pressable onPress={() => navigation.goBack()}>
-          <Text style={styles.link}>‹ Retour</Text>
+          <Text style={styles.link}>{t('screens.retour')}</Text>
         </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>

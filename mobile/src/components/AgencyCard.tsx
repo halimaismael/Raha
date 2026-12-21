@@ -2,8 +2,10 @@ import React from 'react';
 import { View, Text, StyleSheet, Pressable, Image } from 'react-native';
 import { colors, radius, typography } from '../theme/colors';
 import { Agency } from '../types';
+import { useTranslation } from 'react-i18next';
 
 export default function AgencyCard({ agency, onPress }: { agency: Agency; onPress: () => void }) {
+  const { t } = useTranslation();
   const isParticulier = agency.type === 'PARTICULIER';
   return (
     <Pressable style={styles.card} onPress={onPress}>
@@ -18,12 +20,12 @@ export default function AgencyCard({ agency, onPress }: { agency: Agency; onPres
         <View style={styles.nameRow}>
           <Text style={typography.h2}>{agency.name}</Text>
           <View style={[styles.badge, isParticulier ? styles.badgeParticulier : styles.badgeAgence]}>
-            <Text style={styles.badgeText}>{isParticulier ? 'Particulier' : 'Agence'}</Text>
+            <Text style={styles.badgeText}>{isParticulier ? t('screens.particulier2') : t('screens.agence2')}</Text>
           </View>
         </View>
         <Text style={typography.bodyMuted}>{agency.city}</Text>
         {agency._count && (
-          <Text style={styles.meta}>{agency._count.vehicles} véhicules · {agency._count.trips} trajets</Text>
+          <Text style={styles.meta}>{agency._count.vehicles}{' '}{t('screens.vehicules2')}{' '}{agency._count.trips}{' '}{t('screens.trajets')}</Text>
         )}
       </View>
       <Text style={styles.chevron}>›</Text>

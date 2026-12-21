@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { colors, radius, typography } from '../theme/colors';
+import i18n from '../i18n';
 
 // Sans ce filet, une erreur JS pendant le rendu d'un écran fait planter
 // l'app en silence en production (EAS build) : on tombe sur une page
@@ -34,22 +35,20 @@ export default class ErrorBoundary extends React.Component<Props, State> {
       <View style={styles.container}>
         <ScrollView contentContainerStyle={styles.scroll}>
           <Text style={styles.icon}>⚠️</Text>
-          <Text style={styles.title}>Une erreur est survenue</Text>
-          <Text style={styles.subtitle}>
-            Faites une capture d'écran de ce message et envoyez-la pour qu'on corrige le problème.
-          </Text>
+          <Text style={styles.title}>{i18n.t('screens.uneErreurEstSurvenue')}</Text>
+          <Text style={styles.subtitle}>{i18n.t('screens.faitesUneCaptureDEcranDe')}</Text>
           <View style={styles.box}>
             <Text style={styles.boxLabel}>Message</Text>
             <Text style={styles.boxText}>{error.message}</Text>
           </View>
           {!!info && (
             <View style={styles.box}>
-              <Text style={styles.boxLabel}>Écran concerné</Text>
+              <Text style={styles.boxLabel}>{i18n.t('screens.ecranConcerne')}</Text>
               <Text style={styles.boxText}>{info.trim().split('\n').slice(0, 6).join('\n')}</Text>
             </View>
           )}
           <Pressable style={styles.btn} onPress={this.reset}>
-            <Text style={styles.btnText}>Réessayer</Text>
+            <Text style={styles.btnText}>{i18n.t('screens.reessayer')}</Text>
           </Pressable>
         </ScrollView>
       </View>

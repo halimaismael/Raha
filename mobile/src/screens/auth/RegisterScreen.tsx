@@ -1,10 +1,16 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, StyleSheet, Pressable, Alert, ScrollView } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { colors, radius, typography } from '../../theme/colors';
 import { useAuth } from '../../context/AuthContext';
+import { useCountry } from '../../context/CountryContext';
+import PhoneInput from '../../components/PhoneInput';
 
 export default function RegisterScreen({ navigation }: any) {
   const { register } = useAuth();
+  const { t } = useTranslation();
+  const { country } = useCountry();
+  const [phoneValid, setPhoneValid] = useState(false);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('');
@@ -13,13 +19,17 @@ export default function RegisterScreen({ navigation }: any) {
 
   async function handleRegister() {
     if (!firstName || !lastName || !phone || !password) {
-      return Alert.alert('Champs requis', 'Merci de remplir tous les champs.');
+      return Alert.alert(t('common.requiredFields'), t('common.fillAllFields'));
+    }
+    if (!phoneValid) {
+      return Alert.alert(t('phone.invalidTitle'), t('phone.invalidBody', { dialCode: country.dialCode }));
     }
     setLoading(true);
     try {
-      await register({ firstName, lastName, phone, password });
+      // Le compte est rattaché au pays choisi dans l'app
+      await register({ firstName, lastName, phone, password, countryId: country.id });
     } catch (err: any) {
-      Alert.alert('Inscription impossible', err?.response?.data?.message || 'Réessayez.');
+      Alert.alert(t('auth.registerFailed'), err?.response?.data?.message || t('common.retry'));
     } finally {
       setLoading(false);
     }
@@ -27,27 +37,27 @@ export default function RegisterScreen({ navigation }: any) {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.h1}>Créer un compte</Text>
-      <Text style={styles.bodyMuted}>Rejoignez Raha en 1 minute.</Text>
+      <Text style={styles.h1}>{t('auth.registerTitle')}</Text>
+      <Text style={styles.bodyMuted}>{t('auth.registerSubtitle')}</Text>
 
-      <Text style={styles.label}>Prénom</Text>
+      <Text style={styles.label}>{t('auth.firstName')}</Text>
       <TextInput style={styles.input} value={firstName} onChangeText={setFirstName} placeholder="Ali" placeholderTextColor={colors.slate} />
 
-      <Text style={styles.label}>Nom</Text>
+      <Text style={styles.label}>{t('auth.lastName')}</Text>
       <TextInput style={styles.input} value={lastName} onChangeText={setLastName} placeholder="Mohamed" placeholderTextColor={colors.slate} />
 
-      <Text style={styles.label}>Numéro de téléphone</Text>
-      <TextInput style={styles.input} value={phone} onChangeText={setPhone} placeholder="+269 3XX XX XX" keyboardType="phone-pad" placeholderTextColor={colors.slate} />
+      <Text style={styles.label}>{t('phone.label')}</Text>
+      <PhoneInput value={phone} onChange={(v, valid) => { setPhone(v); setPhoneValid(valid); }} />
 
-      <Text style={styles.label}>Mot de passe</Text>
+      <Text style={styles.label}>{t('auth.password')}</Text>
       <TextInput style={styles.input} value={password} onChangeText={setPassword} placeholder="••••••••" secureTextEntry placeholderTextColor={colors.slate} />
 
       <Pressable style={styles.primaryBtn} onPress={handleRegister} disabled={loading}>
-        <Text style={styles.primaryBtnText}>{loading ? 'Création...' : 'Créer mon compte'}</Text>
+        <Text style={styles.primaryBtnText}>{loading ? t('auth.creating') : t('auth.createMyAccount')}</Text>
       </Pressable>
 
       <Pressable onPress={() => navigation.navigate('Login')}>
-        <Text style={styles.link}>Déjà inscrit ? <Text style={{ fontWeight: '700' }}>Se connecter</Text></Text>
+        <Text style={styles.link}>{t('auth.alreadyRegistered')} <Text style={{ fontWeight: '700' }}>{t('auth.login')}</Text></Text>
       </Pressable>
     </ScrollView>
   );

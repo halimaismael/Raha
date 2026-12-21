@@ -1,30 +1,32 @@
 import React from 'react';
 import { View, Text, Image, StyleSheet, Pressable } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { colors, radius, typography } from '../../theme/colors';
+import { useCountry } from '../../context/CountryContext';
 
 export default function WelcomeScreen({ navigation }: any) {
+  const { t } = useTranslation();
+  const { country } = useCountry();
   return (
     <View style={styles.container}>
       <View style={styles.hero}>
-        <View style={styles.logoBadge}>
-          <Image source={require('../../../assets/logo-mark.png')} style={styles.logo} resizeMode="contain" />
-        </View>
-        <Text style={styles.brand}>Raha</Text>
-        <Text style={styles.slogan}>Votre trajet, notre priorité</Text>
-        <Text style={styles.tagline}>Bus, taxis et camions{'\n'}partout en Grande Comore</Text>
+        <Image source={require('../../../assets/logo-wordmark.png')} style={styles.logo} resizeMode="contain" accessibilityLabel="Maya" />
+        <Text style={styles.slogan}>{t('app.slogan')}</Text>
+        <Text style={styles.tagline}>{t('welcome.tagline', { context: country.id })}</Text>
+        <Pressable onPress={() => navigation.navigate('CountrySelect')}>
+          <Text style={styles.countryLink}>{country.flag} {country.name} ▾</Text>
+        </Pressable>
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.h1}>Bienvenue</Text>
-        <Text style={styles.body}>
-          Dites-nous qui vous êtes pour vous proposer la bonne expérience Raha.
-        </Text>
+        <Text style={styles.h1}>{t('auth.welcome')}</Text>
+        <Text style={styles.body}>{t('auth.whoAreYou')}</Text>
 
         <Pressable style={styles.roleCard} onPress={() => navigation.navigate('UserWelcome')}>
           <Text style={styles.roleIcon}>🧳</Text>
           <View style={{ flex: 1 }}>
-            <Text style={styles.roleTitle}>Je suis un usager</Text>
-            <Text style={styles.roleSub}>Je réserve un bus, un taxi ou un camion</Text>
+            <Text style={styles.roleTitle}>{t('auth.iAmUser')}</Text>
+            <Text style={styles.roleSub}>{t('auth.iAmUserSub')}</Text>
           </View>
           <Text style={styles.chevron}>›</Text>
         </Pressable>
@@ -32,8 +34,8 @@ export default function WelcomeScreen({ navigation }: any) {
         <Pressable style={[styles.roleCard, styles.roleCardDark]} onPress={() => navigation.navigate('ProRoleChoice')}>
           <Text style={styles.roleIcon}>🚐</Text>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.roleTitle, { color: colors.white }]}>Je suis un professionnel</Text>
-            <Text style={[styles.roleSub, { color: colors.sand }]}>Chauffeur indépendant, chauffeur d'agence ou agence</Text>
+            <Text style={[styles.roleTitle, { color: colors.white }]}>{t('auth.iAmPro')}</Text>
+            <Text style={[styles.roleSub, { color: colors.sand }]}>{t('auth.iAmProSub')}</Text>
           </View>
           <Text style={[styles.chevron, { color: colors.white }]}>›</Text>
         </Pressable>
@@ -43,20 +45,10 @@ export default function WelcomeScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
+  countryLink: { color: colors.white, fontWeight: '700', marginTop: 12, opacity: 0.9 },
   container: { flex: 1, backgroundColor: colors.ocean },
   hero: { flex: 1, justifyContent: 'center', paddingHorizontal: 28 },
-  logoBadge: {
-    width: 56,
-    height: 56,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255,255,255,0.95)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 8,
-    marginBottom: 18,
-  },
-  logo: { width: '100%', height: '100%' },
-  brand: { fontSize: 34, fontWeight: '800', color: colors.white, letterSpacing: -1 },
+  logo: { width: 220, height: 57, marginBottom: 10 },
   slogan: { fontSize: 16, fontStyle: 'italic', color: colors.ylang, marginTop: 6 },
   tagline: { fontSize: 17, color: colors.sand, marginTop: 14, lineHeight: 24 },
   card: {

@@ -3,6 +3,8 @@ import { View, Text, StyleSheet, ScrollView, TextInput, Pressable, Alert } from 
 import { colors, radius, typography } from '../../theme/colors';
 import { api } from '../../services/api';
 import { PaymentMethod, Vehicle, VehicleRentalPeriod } from '../../types';
+import { useCountry } from '../../context/CountryContext';
+import { useTranslation } from 'react-i18next';
 
 function toISODate(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -23,6 +25,8 @@ function daysBetweenInclusive(a: Date, b: Date) {
 // dans la période proposée par le propriétaire, puis un nombre de jours — le
 // backend recalcule et vérifie tout (bornes de la période, jours restants).
 export default function RentalBookingScreen({ route, navigation }: any) {
+  const { t } = useTranslation();
+  const { formatMoney } = useCountry();
   const { vehicle, period }: { vehicle: Vehicle; period: VehicleRentalPeriod } = route.params;
 
   const periodStart = useMemo(() => {
@@ -64,7 +68,7 @@ export default function RentalBookingScreen({ route, navigation }: any) {
 
   async function handleConfirm() {
     if (maxDaysFromStart < 1) {
-      return Alert.alert('Plus de jours disponibles', "Il ne reste plus de jour disponible sur cette période à partir de cette date.");
+      return Alert.alert(t('screens.plusDeJoursDisponibles'), t('screens.ilNeRestePlusDeJour'));
     }
     setSubmitting(true);
     try {
@@ -74,13 +78,13 @@ export default function RentalBookingScreen({ route, navigation }: any) {
         rentalPeriodId: period.id,
         scheduledDate: toISODate(startDate),
         scheduledEndDate: toISODate(endDate),
-        purpose: 'Location de voiture',
+        purpose: t('screens.locationDeVoiture'),
         notes,
         paymentMethod,
       });
       navigation.navigate('Payment', { booking });
     } catch (err: any) {
-      Alert.alert('Réservation impossible', err?.response?.data?.message || 'Réessayez dans un instant.');
+      Alert.alert(t('screens.reservationImpossible'), err?.response?.data?.message || t('screens.reessayezDansUnInstant'));
     } finally {
       setSubmitting(false);
     }
@@ -88,12 +92,12 @@ export default function RentalBookingScreen({ route, navigation }: any) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ padding: 20, paddingTop: 60, paddingBottom: 60 }}>
-      <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>‹ Retour</Text></Pressable>
-      <Text style={typography.display}>Louer ce véhicule</Text>
-      <Text style={typography.bodyMuted}>{vehicle.brand} {vehicle.model} · {vehicle.basePrice.toLocaleString('fr-FR')} KMF/jour</Text>
+      <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>{t('screens.retour')}</Text></Pressable>
+      <Text style={typography.display}>{t('screens.louerCeVehicule')}</Text>
+      <Text style={typography.bodyMuted}>{vehicle.brand} {vehicle.model} · {formatMoney(vehicle.basePrice, vehicle.currency)}{t('screens.jour')}</Text>
 
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Date de début</Text>
+        <Text style={styles.sectionTitle}>{t('screens.dateDeDebut')}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
           {availableStartDates.map((d) => {
             const active = toISODate(d) === toISODate(startDate);
@@ -107,22 +111,22 @@ export default function RentalBookingScreen({ route, navigation }: any) {
           })}
         </ScrollView>
 
-        <Text style={styles.sectionTitle}>Nombre de jours</Text>
+        <Text style={styles.sectionTitle}>{t('screens.nombreDeJours')}</Text>
         <View style={styles.stepper}>
           <Pressable style={styles.stepperBtn} onPress={() => changeDays(-1)}><Text style={styles.stepperBtnText}>−</Text></Pressable>
           <Text style={styles.stepperValue}>{daysCount}</Text>
           <Pressable style={styles.stepperBtn} onPress={() => changeDays(1)}><Text style={styles.stepperBtnText}>+</Text></Pressable>
         </View>
         <Text style={typography.caption}>
-          {maxDaysFromStart} jour{maxDaysFromStart > 1 ? 's' : ''} au maximum à partir de cette date · Jusqu'au {endDate.toLocaleDateString('fr-FR')}
+          {maxDaysFromStart}{' '}{t('screens.jour2')}{maxDaysFromStart > 1 ? 's' : ''}{' '}{t('screens.auMaximumAPartirDeCette')}{' '}{endDate.toLocaleDateString('fr-FR')}
         </Text>
       </View>
 
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Remarques (optionnel)</Text>
+        <Text style={styles.sectionTitle}>{t('screens.remarquesOptionnel')}</Text>
         <TextInput
           style={[styles.input, { height: 80, textAlignVertical: 'top' }]}
-          placeholder="Précisez vos besoins particuliers..."
+          placeholder={t('screens.precisezVosBesoinsParticuliers')}
           multiline
           value={notes}
           onChangeText={setNotes}
@@ -131,7 +135,7 @@ export default function RentalBookingScreen({ route, navigation }: any) {
       </View>
 
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Mode de paiement</Text>
+        <Text style={styles.sectionTitle}>{t('screens.modeDePaiement')}</Text>
         <View style={styles.row}>
           <Pressable style={[styles.paymentOpt, paymentMethod === 'MOBILE_MONEY' && styles.paymentOptActive]} onPress={() => setPaymentMethod('MOBILE_MONEY')}>
             <Text style={styles.paymentEmoji}>📱</Text>
@@ -139,18 +143,18 @@ export default function RentalBookingScreen({ route, navigation }: any) {
           </Pressable>
           <Pressable style={[styles.paymentOpt, paymentMethod === 'CASH_ON_BOARD' && styles.paymentOptActive]} onPress={() => setPaymentMethod('CASH_ON_BOARD')}>
             <Text style={styles.paymentEmoji}>💵</Text>
-            <Text style={styles.paymentLabel}>Payer sur place</Text>
+            <Text style={styles.paymentLabel}>{t('screens.payerSurPlace')}</Text>
           </Pressable>
         </View>
       </View>
 
       <View style={styles.summary}>
-        <Text style={typography.bodyMuted}>Total estimé ({daysCount} jour{daysCount > 1 ? 's' : ''})</Text>
-        <Text style={styles.total}>{totalPrice.toLocaleString('fr-FR')} KMF</Text>
+        <Text style={typography.bodyMuted}>{t('screens.totalEstime')}{daysCount}{' '}{t('screens.jour2')}{daysCount > 1 ? 's' : ''})</Text>
+        <Text style={styles.total}>{formatMoney(totalPrice, vehicle.currency)}</Text>
       </View>
 
       <Pressable style={styles.confirmBtn} onPress={handleConfirm} disabled={submitting}>
-        <Text style={styles.confirmBtnText}>{submitting ? 'Confirmation...' : 'Confirmer la location'}</Text>
+        <Text style={styles.confirmBtnText}>{submitting ? t('screens.confirmation') : t('screens.confirmerLaLocation')}</Text>
       </Pressable>
     </ScrollView>
   );

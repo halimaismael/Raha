@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { View, Text, Image, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { colors, radius } from '../theme/colors';
+import { useCountry } from '../context/CountryContext';
+import { useTranslation } from 'react-i18next';
 
 export type SuggestionOption = {
   key: string;
@@ -11,22 +13,31 @@ export type SuggestionOption = {
 };
 
 // Estimations indicatives par classe de véhicule, à titre d'exemple —
-// affichées avant même d'avoir renseigné un trajet précis.
-const OPTIONS: SuggestionOption[] = [
-  { key: 'GO', name: 'Raha Go', image: require('../../assets/suggestions/raha-go.jpg'), eta: '3 min', price: '2 500 KMF' },
-  { key: 'CONFORT', name: 'Raha Confort', image: require('../../assets/suggestions/raha-confort.jpg'), eta: '5 min', price: '4 000 KMF' },
-  { key: 'XL', name: 'Raha XL', image: require('../../assets/suggestions/raha-xl.jpg'), eta: '7 min', price: '6 000 KMF' },
+// affichées avant même d'avoir renseigné un trajet précis. Les prix
+// d'exemple n'existent qu'en KMF (Comores) : ailleurs, on ne les affiche
+// pas tant que le prix estimé réel n'est pas calculé par le backend.
+const EXAMPLE_PRICES_KMF: Record<string, number> = { GO: 2500, CONFORT: 4000, XL: 6000 };
+const BASE_OPTIONS = [
+  { key: 'GO', name: 'Maya Go', image: require('../../assets/suggestions/raha-go.jpg'), eta: '3 min' },
+  { key: 'CONFORT', name: 'Maya Confort', image: require('../../assets/suggestions/raha-confort.jpg'), eta: '5 min' },
+  { key: 'XL', name: 'Maya XL', image: require('../../assets/suggestions/raha-xl.jpg'), eta: '7 min' },
 ];
 
 export default function SuggestionsRow({ onSelect }: { onSelect: (option: SuggestionOption) => void }) {
+  const { t } = useTranslation();
   const [selected, setSelected] = useState('CONFORT');
+  const { country, formatMoney } = useCountry();
+  const OPTIONS: SuggestionOption[] = BASE_OPTIONS.map((o) => ({
+    ...o,
+    price: country.currency === 'KMF' ? formatMoney(EXAMPLE_PRICES_KMF[o.key]) : '',
+  }));
 
   return (
     <View>
       <View style={styles.header}>
-        <Text style={styles.title}>Suggestions</Text>
+        <Text style={styles.title}>{t('screens.suggestions')}</Text>
         <Pressable onPress={() => onSelect(OPTIONS.find((o) => o.key === selected) || OPTIONS[0])}>
-          <Text style={styles.seeAll}>Voir tout →</Text>
+          <Text style={styles.seeAll}>{t('screens.voirTout')}</Text>
         </Pressable>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>

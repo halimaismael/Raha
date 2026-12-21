@@ -21,12 +21,58 @@ export type AppRole = 'USER' | 'AGENCY_DRIVER' | 'INDEPENDENT_DRIVER';
 export type PricingKind = 'MINIMUM' | 'PER_TRIP' | 'PER_KM' | 'FULL_DAY' | 'AIRPORT' | 'HOURLY' | 'CUSTOM';
 export type AvailabilityStatus = 'AVAILABLE' | 'UNAVAILABLE';
 
+// ---- Multi-pays ----
+
+export interface CountrySummary {
+  id: string; // code ISO 3166-1 alpha-2, ex: "KM"
+  iso3: string;
+  name: string;
+  nameEn: string;
+  flag: string;
+  currency: string; // ISO 4217
+  currencyDecimals: number;
+  dialCode: string; // ex: "+269"
+  timezone: string; // ex: "Indian/Comoro"
+  defaultLocale: string;
+  languages: string[];
+  active: boolean;
+}
+
+export interface CityConfig {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+  isCapital: boolean;
+}
+
+export interface ServiceConfig {
+  id: string;
+  name: string;
+  category: 'GENERIC' | 'SPECIALIZED';
+  uiType: 'BUS' | 'VOITURE' | 'CAMION' | 'MAP';
+  purpose?: string | null;
+  sortOrder: number;
+}
+
+export interface CountryConfig extends CountrySummary {
+  map: { latitude: number; longitude: number; latitudeDelta: number; longitudeDelta: number };
+  averageSpeedKmh: number;
+  paymentProviders: { code: string; label: string; simulated?: boolean }[];
+  driverDocuments: { key: string; label: string; required: boolean }[];
+  weatherUrl?: string | null;
+  cities: CityConfig[];
+  // null : configuration embarquée, catalogue complet
+  services: ServiceConfig[] | null;
+}
+
 export interface Agency {
   id: string;
   name: string;
   description?: string;
   logoUrl?: string;
   city: string;
+  countryId?: string;
   phone: string;
   type?: 'AGENCE' | 'PARTICULIER';
   professionalCode?: string;
@@ -51,6 +97,7 @@ export interface IndependentDriverProfile {
   services: string[];
   licenseNumber?: string;
   active?: boolean;
+  countryId?: string;
 }
 
 export interface AgencyDriverProfile {
@@ -67,7 +114,8 @@ export interface DriverPricing {
   id: string;
   kind: PricingKind;
   label?: string;
-  amount: number;
+  amount: number; // unité mineure de la devise
+  currency?: string;
 }
 
 export interface DriverAvailabilityEntry {
@@ -94,8 +142,10 @@ export interface Vehicle {
   seatCapacity: number;
   photoUrl?: string;
   features: string[];
-  basePrice: number;
+  basePrice: number; // unité mineure de la devise
   pricePerKm?: number;
+  currency?: string;
+  countryId?: string;
   status?: 'ACTIVE' | 'MAINTENANCE' | 'INACTIVE';
 }
 
@@ -124,7 +174,8 @@ export interface Trip {
   destinationLat: number;
   destinationLng: number;
   departureTime: string;
-  pricePerSeat: number;
+  pricePerSeat: number; // unité mineure de la devise
+  currency?: string;
   totalSeats: number;
   bookedSeats: number;
   status: string;
@@ -136,7 +187,9 @@ export interface Booking {
   bookingType: BookingType;
   scheduledDate: string;
   scheduledEndDate?: string;
-  totalPrice: number;
+  totalPrice: number; // unité mineure de la devise
+  currency?: string;
+  countryId?: string;
   status: BookingStatus;
   paymentStatus: string;
   paymentMethod: PaymentMethod;
@@ -163,4 +216,5 @@ export interface User {
   phone: string;
   email?: string;
   avatarUrl?: string;
+  countryId?: string;
 }

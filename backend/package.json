@@ -1,7 +1,7 @@
 {
-  "name": "comoro-move-backend",
+  "name": "raha-backend",
   "version": "1.0.0",
-  "description": "API backend pour la plateforme de transport Comoro Move (Grande Comore)",
+  "description": "API backend de la plateforme de transport Raha (multi-pays)",
   "main": "src/server.js",
   "type": "commonjs",
   "scripts": {
@@ -10,7 +10,9 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:generate": "prisma generate",
     "prisma:studio": "prisma studio",
-    "seed": "node prisma/seed.js"
+    "seed": "node prisma/seed.js",
+    "seed:countries": "node prisma/seed-countries.js",
+    "phones:normalize": "node scripts/normalize-phones.js"
   },
   "dependencies": {
     "@prisma/client": "^5.19.1",
@@ -21,6 +23,7 @@
     "express-validator": "^7.2.0",
     "helmet": "^7.1.0",
     "jsonwebtoken": "^9.0.2",
+    "libphonenumber-js": "^1.13.19",
     "morgan": "^1.10.0",
     "socket.io": "^4.7.5",
     "uuid": "^9.0.1"

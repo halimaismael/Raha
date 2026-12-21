@@ -2,12 +2,16 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, TextInput, Pressable, ActivityIndicator, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import * as Location from 'expo-location';
 import { colors, radius, typography } from '../../theme/colors';
+import { useCountry } from '../../context/CountryContext';
+import { useTranslation } from 'react-i18next';
 
 // Étape entre "Qui vous conduit ?" (ChooseProviderScreen) et la liste des
 // véhicules disponibles avec prix (AvailableVehiclesScreen) : l'usager
 // indique où il se trouve (manuellement ou via le GPS) et où il va, avant
 // de voir les prix.
 export default function TripDetailsScreen({ route, navigation }: any) {
+  const { t } = useTranslation();
+  const { capital } = useCountry();
   const { purpose, title, ownerType, scheduledDateISO } = route.params || {};
 
   const [pickupName, setPickupName] = useState('');
@@ -21,8 +25,8 @@ export default function TripDetailsScreen({ route, navigation }: any) {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
         Alert.alert(
-          'Localisation refusée',
-          "Autorisez l'accès à votre position dans les réglages de votre téléphone, ou saisissez votre adresse manuellement."
+          t('screens.localisationRefusee'),
+          t('screens.autorisezLAccesAVotrePosition')
         );
         return;
       }
@@ -35,15 +39,15 @@ export default function TripDetailsScreen({ route, navigation }: any) {
         });
         if (place) {
           const label = [place.name || place.street, place.city || place.subregion].filter(Boolean).join(', ');
-          setPickupName(label || 'Ma position actuelle');
+          setPickupName(label || t('screens.maPositionActuelle'));
         } else {
-          setPickupName('Ma position actuelle');
+          setPickupName(t('screens.maPositionActuelle'));
         }
       } catch {
-        setPickupName('Ma position actuelle');
+        setPickupName(t('screens.maPositionActuelle'));
       }
     } catch {
-      Alert.alert('Erreur', "Impossible de récupérer votre position pour le moment.");
+      Alert.alert(t('screens.erreur'), t('screens.impossibleDeRecupererVotrePositionPour'));
     } finally {
       setLocating(false);
     }
@@ -51,12 +55,12 @@ export default function TripDetailsScreen({ route, navigation }: any) {
 
   function seePrices() {
     if (!pickupName.trim()) {
-      return Alert.alert('Lieu de prise en charge requis', "Indiquez où le chauffeur doit venir vous chercher (ou utilisez le GPS).");
+      return Alert.alert(t('screens.lieuDePriseEnChargeRequis'), t('screens.indiquezOuLeChauffeurDoitVenir'));
     }
     navigation.navigate('AvailableVehicles', {
       type: 'VOITURE',
       purpose,
-      title: title || 'Voitures disponibles',
+      title: title || t('screens.voituresDisponibles'),
       ownerType,
       scheduledDateISO,
       pickupName: pickupName.trim(),
@@ -68,14 +72,14 @@ export default function TripDetailsScreen({ route, navigation }: any) {
 
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>‹ Retour</Text></Pressable>
-      <Text style={typography.display}>Où allez-vous ?</Text>
-      <Text style={typography.bodyMuted}>Indiquez votre lieu de prise en charge et votre destination.</Text>
+      <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>{t('screens.retour')}</Text></Pressable>
+      <Text style={typography.display}>{t('screens.ouAllezVous')}</Text>
+      <Text style={typography.bodyMuted}>{t('screens.indiquezVotreLieuDePriseEn2')}</Text>
 
-      <Text style={styles.label}>Lieu de prise en charge</Text>
+      <Text style={styles.label}>{t('screens.lieuDePriseEnCharge')}</Text>
       <TextInput
         style={styles.input}
-        placeholder="Ex: Domicile, Moroni centre..."
+        placeholder={t('screens.exDomicileCentre', { v0: capital.name })}
         value={pickupName}
         onChangeText={(v) => { setPickupName(v); setPickupCoords(null); }}
         placeholderTextColor={colors.slate}
@@ -84,21 +88,21 @@ export default function TripDetailsScreen({ route, navigation }: any) {
         {locating ? (
           <ActivityIndicator color={colors.ocean} size="small" />
         ) : (
-          <Text style={styles.gpsBtnText}>📍 Utiliser ma position actuelle (GPS)</Text>
+          <Text style={styles.gpsBtnText}>{t('screens.utiliserMaPositionActuelleGps')}</Text>
         )}
       </Pressable>
 
-      <Text style={styles.label}>Destination (optionnel)</Text>
+      <Text style={styles.label}>{t('screens.destinationOptionnel')}</Text>
       <TextInput
         style={styles.input}
-        placeholder="Ex: Aéroport, Salle des fêtes..."
+        placeholder={t('screens.exAeroportSalleDesFetes')}
         value={destinationName}
         onChangeText={setDestinationName}
         placeholderTextColor={colors.slate}
       />
 
       <Pressable style={styles.pricesBtn} onPress={seePrices}>
-        <Text style={styles.pricesBtnText}>Voir les prix</Text>
+        <Text style={styles.pricesBtnText}>{t('screens.voirLesPrix')}</Text>
       </Pressable>
     </KeyboardAvoidingView>
   );

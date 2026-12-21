@@ -1,8 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, TextInput } from 'react-native';
 import { colors, radius, typography } from '../../theme/colors';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 
-const MOTIFS = ['En famille', 'Entre amis', 'Pour le travail', 'Rendez-vous personnel', 'Autre'];
+const MOTIFS = () => ([i18n.t('screens.enFamille'), i18n.t('screens.entreAmis'), i18n.t('screens.pourLeTravail'), i18n.t('screens.rendezVousPersonnel'), i18n.t('screens.autre')]);
 const TIME_SLOTS = ['07:00', '08:00', '09:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00'];
 
 function buildMonthGrid(year: number, month: number) {
@@ -15,16 +17,17 @@ function buildMonthGrid(year: number, month: number) {
   return cells;
 }
 
-const MONTH_NAMES = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+const MONTH_NAMES = () => i18n.t('calendar.months', { returnObjects: true }) as string[];
 const WEEKDAY_LABELS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
 export default function PlanifierSortieScreen({ navigation }: any) {
+  const { t } = useTranslation();
   const today = new Date();
   const [viewYear, setViewYear] = useState(today.getFullYear());
   const [viewMonth, setViewMonth] = useState(today.getMonth());
   const [selectedDay, setSelectedDay] = useState<number | null>(today.getDate());
   const [selectedTime, setSelectedTime] = useState(TIME_SLOTS[2]);
-  const [motif, setMotif] = useState(MOTIFS[0]);
+  const [motif, setMotif] = useState(MOTIFS()[0]);
   const [notes, setNotes] = useState('');
 
   const cells = useMemo(() => buildMonthGrid(viewYear, viewMonth), [viewYear, viewMonth]);
@@ -45,7 +48,7 @@ export default function PlanifierSortieScreen({ navigation }: any) {
     const [h, m] = selectedTime.split(':').map(Number);
     scheduledDate.setHours(h, m, 0, 0);
     navigation.navigate('ChooseProvider', {
-      title: 'Voitures disponibles pour votre sortie',
+      title: t('screens.voituresDisponiblesPourVotreSortie'),
       purpose: `${motif}${notes ? ' — ' + notes : ''}`,
       scheduledDateISO: scheduledDate.toISOString(),
     });
@@ -53,15 +56,15 @@ export default function PlanifierSortieScreen({ navigation }: any) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ padding: 20, paddingTop: 60, paddingBottom: 60 }}>
-      <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>‹ Retour</Text></Pressable>
-      <Text style={typography.display}>Planifiez votre sortie</Text>
-      <Text style={typography.bodyMuted}>Choisissez le jour, l'heure et le type de sortie.</Text>
+      <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>{t('screens.retour')}</Text></Pressable>
+      <Text style={typography.display}>{t('screens.planifiezVotreSortie')}</Text>
+      <Text style={typography.bodyMuted}>{t('screens.choisissezLeJourLHeureEt')}</Text>
 
       {/* Calendrier */}
       <View style={styles.calendarCard}>
         <View style={styles.calendarHeader}>
           <Pressable onPress={() => changeMonth(-1)}><Text style={styles.calendarNav}>‹</Text></Pressable>
-          <Text style={styles.calendarMonth}>{MONTH_NAMES[viewMonth]} {viewYear}</Text>
+          <Text style={styles.calendarMonth}>{MONTH_NAMES()[viewMonth]} {viewYear}</Text>
           <Pressable onPress={() => changeMonth(1)}><Text style={styles.calendarNav}>›</Text></Pressable>
         </View>
 
@@ -90,7 +93,7 @@ export default function PlanifierSortieScreen({ navigation }: any) {
       </View>
 
       {/* Heure */}
-      <Text style={styles.sectionTitle}>Heure de départ</Text>
+      <Text style={styles.sectionTitle}>{t('screens.heureDeDepart')}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         {TIME_SLOTS.map((t) => (
           <Pressable key={t} style={[styles.pill, selectedTime === t && styles.pillActive]} onPress={() => setSelectedTime(t)}>
@@ -100,26 +103,26 @@ export default function PlanifierSortieScreen({ navigation }: any) {
       </ScrollView>
 
       {/* Type de sortie */}
-      <Text style={styles.sectionTitle}>Type de sortie</Text>
+      <Text style={styles.sectionTitle}>{t('screens.typeDeSortie')}</Text>
       <View style={styles.wrapRow}>
-        {MOTIFS.map((m) => (
+        {MOTIFS().map((m) => (
           <Pressable key={m} style={[styles.pill, motif === m && styles.pillActive]} onPress={() => setMotif(m)}>
             <Text style={[styles.pillText, motif === m && styles.pillTextActive]}>{m}</Text>
           </Pressable>
         ))}
       </View>
 
-      <Text style={styles.sectionTitle}>Précisions (optionnel)</Text>
+      <Text style={styles.sectionTitle}>{t('screens.precisionsOptionnel')}</Text>
       <TextInput
         style={styles.input}
-        placeholder="Ex: sortie au restaurant, anniversaire..."
+        placeholder={t('screens.exSortieAuRestaurantAnniversaire')}
         value={notes}
         onChangeText={setNotes}
         placeholderTextColor={colors.slate}
       />
 
       <Pressable style={[styles.continueBtn, !selectedDay && { opacity: 0.5 }]} onPress={handleContinue} disabled={!selectedDay}>
-        <Text style={styles.continueBtnText}>Voir les véhicules disponibles</Text>
+        <Text style={styles.continueBtnText}>{t('screens.voirLesVehiculesDisponibles')}</Text>
       </Pressable>
     </ScrollView>
   );

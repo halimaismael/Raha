@@ -1,48 +1,51 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, Image, Alert } from 'react-native';
-import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
+import MapView, { Marker } from 'react-native-maps';
+import { MAP_PROVIDER } from '../../constants/map';
+import { useTranslation } from 'react-i18next';
 import { colors, radius, typography } from '../../theme/colors';
 import { useAuth } from '../../context/AuthContext';
-import { SERVICES } from '../../constants/services';
+import { useCountry } from '../../context/CountryContext';
+import { useServices, AppService } from '../../constants/services';
 import WeatherWidget from '../../components/WeatherWidget';
-import ServicesCarousel, { CarouselService } from '../../components/ServicesCarousel';
+import ServicesCarousel from '../../components/ServicesCarousel';
 import SideMenu, { SideMenuItem } from '../../components/SideMenu';
 import SuggestionsRow, { SuggestionOption } from '../../components/SuggestionsRow';
+import i18n from '../../i18n';
+import RideNowCard from '../../components/RideNowCard';
 
-const APP_NAME = 'Raha';
+const APP_NAME = 'Maya';
 
-const GRANDE_COMORE_REGION = {
-  latitude: -11.62,
-  longitude: 43.32,
-  latitudeDelta: 0.55,
-  longitudeDelta: 0.4,
-};
-
-const PLANIFIER_SORTIES = {
+const PLANIFIER_SORTIES = () => ({
   key: 'SORTIES',
-  title: 'Planifiez vos sorties',
-  subtitle: 'En famille, entre amis ou pour le travail.',
+  title: i18n.t('screens.planifiezVosSorties'),
+  subtitle: i18n.t('screens.enFamilleEntreAmisOuPour'),
   image: require('../../../assets/home/planifiez-sorties.png'),
-};
+});
 
-const WHY_CHOOSE = [
-  { key: 'SECURITE', icon: '🛡️', title: 'Sécurité', subtitle: 'Notre priorité' },
-  { key: 'CHAUFFEURS', icon: '🧑‍✈️', title: 'Chauffeurs', subtitle: 'Professionnels' },
-  { key: 'PAIEMENT', icon: '💳', title: 'Paiement', subtitle: 'Sécurisé' },
-  { key: 'SUPPORT', icon: '🎧', title: 'Support 24/7', subtitle: 'Toujours à vos côtés' },
-];
+const WHY_CHOOSE = () => ([
+  { key: 'SECURITE', icon: '🛡️', title: i18n.t('screens.securite'), subtitle: i18n.t('screens.notrePriorite') },
+  { key: 'CHAUFFEURS', icon: '🧑‍✈️', title: i18n.t('screens.chauffeurs'), subtitle: i18n.t('screens.professionnels') },
+  { key: 'PAIEMENT', icon: '💳', title: i18n.t('screens.paiement'), subtitle: i18n.t('screens.securise') },
+  { key: 'SUPPORT', icon: '🎧', title: i18n.t('screens.support247'), subtitle: i18n.t('screens.toujoursAVosCotes') },
+]);
 
 export default function HomeScreen({ navigation }: any) {
   const { user } = useAuth();
-  const [greeting, setGreeting] = useState('Bonjour');
+  const { t } = useTranslation();
+  // Carte, villes et textes viennent de la configuration du pays choisi
+  const { country } = useCountry();
+  const services = useServices();
+  const ctx = { context: country.id };
+  const [greetingKey, setGreetingKey] = useState<'morning' | 'afternoon' | 'evening'>('morning');
   const [menuVisible, setMenuVisible] = useState(false);
 
   useEffect(() => {
     const hour = new Date().getHours();
-    setGreeting(hour < 12 ? 'Bonjour' : hour < 18 ? 'Bon après-midi' : 'Bonsoir');
+    setGreetingKey(hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening');
   }, []);
 
-  function openService(item: typeof SERVICES[number]) {
+  function openService(item: AppService) {
     if (item.type === 'MAP') {
       navigation.navigate('MapExplore');
     } else if (item.type === 'BUS') {
@@ -74,17 +77,17 @@ export default function HomeScreen({ navigation }: any) {
   }
 
   const menuItems: SideMenuItem[] = [
-    { key: 'TRAJETS', icon: '🎫', label: 'Voir Mes trajet', onPress: () => goTo(() => navigation.getParent()?.navigate('Réservations')) },
-    { key: 'VOYAGER', icon: '🚌', label: 'Voyager avec Raha', onPress: () => goTo(() => navigation.navigate('TripSearch', { type: 'BUS' })) },
-    { key: 'COURSES', icon: '🛍️', label: 'faites vos Courses avec Raha', onPress: () => goTo(() => navigation.navigate('CoursesIntro', { purpose: 'Course en ville', title: 'faites vos Courses avec Raha' })) },
-    { key: 'SORTIES', icon: '🗓️', label: 'Planifiez vos sorties', onPress: () => goTo(() => navigation.navigate('PlanifierSortie')) },
-    { key: 'LOCATION', icon: '🔑', label: 'Louer une voiture', onPress: () => goTo(() => navigation.navigate('RentalIntro')) },
-    { key: 'PRO', icon: '🧑‍💼', label: 'Devenir Professionnel', onPress: () => goTo(() => navigation.navigate('BecomeProfessional')) },
+    { key: 'TRAJETS', icon: '🎫', label: i18n.t('screens.voirMesTrajet'), onPress: () => goTo(() => navigation.getParent()?.navigate('Réservations')) },
+    { key: 'VOYAGER', icon: '🚌', label: i18n.t('screens.voyagerAvecRaha'), onPress: () => goTo(() => navigation.navigate('TripSearch', { type: 'BUS' })) },
+    { key: 'COURSES', icon: '🛍️', label: i18n.t('screens.faitesVosCoursesAvecRaha2'), onPress: () => goTo(() => navigation.navigate('CoursesIntro', { purpose: i18n.t('screens.courseEnVille'), title: i18n.t('screens.faitesVosCoursesAvecRaha2') })) },
+    { key: 'SORTIES', icon: '🗓️', label: i18n.t('screens.planifiezVosSorties'), onPress: () => goTo(() => navigation.navigate('PlanifierSortie')) },
+    { key: 'LOCATION', icon: '🔑', label: i18n.t('screens.louerUneVoiture'), onPress: () => goTo(() => navigation.navigate('RentalIntro')) },
+    { key: 'PRO', icon: '🧑‍💼', label: i18n.t('screens.devenirProfessionnel'), onPress: () => goTo(() => navigation.navigate('BecomeProfessional')) },
     {
       key: 'BONUS', icon: '✨', label: 'Bonus +++',
       children: [
-        { key: 'TOURISME', label: 'Vous souhaitez connaître les endroits touristiques à visiter au Comores ?', onPress: () => goTo(() => navigation.navigate('MapExplore')) },
-        { key: 'LOGEMENT', label: 'Vous êtes-vous logé aux Comores ?', onPress: () => goTo(() => navigation.navigate('Lodging')) },
+        { key: 'TOURISME', label: t('home.tourism', ctx), onPress: () => goTo(() => navigation.navigate('MapExplore')) },
+        { key: 'LOGEMENT', label: t('home.lodging', ctx), onPress: () => goTo(() => navigation.navigate('Lodging')) },
       ],
     },
   ];
@@ -101,7 +104,7 @@ export default function HomeScreen({ navigation }: any) {
           <Image source={require('../../../assets/logo-mark.png')} style={styles.topBarLogoImg} />
           <View>
             <Text style={styles.topBarLogoText}>{APP_NAME.toUpperCase()}</Text>
-            <Text style={styles.topBarLogoTagline}>Votre trajet, notre priorité</Text>
+            <Text style={styles.topBarLogoTagline}>{t('app.slogan')}</Text>
           </View>
         </View>
         <Pressable style={styles.topBarIconBtn} onPress={() => navigation.navigate('Notifications')}>
@@ -111,16 +114,16 @@ export default function HomeScreen({ navigation }: any) {
       </View>
 
       <View style={styles.header}>
-        <Text style={styles.greeting}>{greeting}, {user?.firstName} 👋</Text>
-        <Text style={styles.title}>Où allons-nous aujourd'hui ?</Text>
+        <Text style={styles.greeting}>{t(`home.${greetingKey}`)}, {user?.firstName} 👋</Text>
+        <Text style={styles.title}>{t('home.whereTo')}</Text>
       </View>
 
       <View style={styles.searchCard}>
         <Pressable style={styles.searchRow} onPress={() => navigation.navigate('TripSearch', { type: 'BUS' })}>
           <View style={styles.originDot} />
           <View style={{ flex: 1 }}>
-            <Text style={styles.searchLabel}>Point de départ</Text>
-            <Text style={styles.searchValue}>Ma position actuelle</Text>
+            <Text style={styles.searchLabel}>{t('home.from')}</Text>
+            <Text style={styles.searchValue}>{t('home.myPosition')}</Text>
           </View>
           <View style={styles.locateBtn}><Text style={{ fontSize: 16 }}>⊙</Text></View>
         </Pressable>
@@ -128,50 +131,54 @@ export default function HomeScreen({ navigation }: any) {
         <Pressable style={styles.searchRow} onPress={() => navigation.navigate('TripSearch', {})}>
           <View style={styles.destDot} />
           <View style={{ flex: 1 }}>
-            <Text style={styles.searchLabel}>Point d'arrivée</Text>
-            <Text style={styles.searchValuePlaceholder}>Où voulez-vous aller ?</Text>
+            <Text style={styles.searchLabel}>{t('home.to')}</Text>
+            <Text style={styles.searchValuePlaceholder}>{t('home.whereToGo')}</Text>
           </View>
         </Pressable>
       </View>
+
+      {/* Course à la demande (type Uber/Bolt) */}
+      <RideNowCard onPress={() => navigation.navigate('RideRequest')} />
 
       {/* Météo — juste sous la carte départ/arrivée */}
       <WeatherWidget onPress={() => navigation.navigate('Weather')} />
 
       <View style={styles.mapSection}>
-        <MapView style={styles.map} provider={PROVIDER_GOOGLE} initialRegion={GRANDE_COMORE_REGION} zoomEnabled zoomControlEnabled scrollEnabled rotateEnabled>
-          <Marker coordinate={{ latitude: -11.7042, longitude: 43.2402 }} title="Moroni" pinColor={colors.ocean} />
-          <Marker coordinate={{ latitude: -11.3833, longitude: 43.2833 }} title="Mitsamiouli" pinColor={colors.lagoon} />
-          <Marker coordinate={{ latitude: -11.8833, longitude: 43.6167 }} title="Foumbouni" pinColor={colors.lagoon} />
+        {/* key : la carte se recentre quand l'usager change de pays */}
+        <MapView key={country.id} style={styles.map} provider={MAP_PROVIDER} initialRegion={country.map} zoomEnabled zoomControlEnabled scrollEnabled rotateEnabled>
+          {country.cities.slice(0, 3).map((city, i) => (
+            <Marker key={city.id} coordinate={{ latitude: city.lat, longitude: city.lng }} title={city.name} pinColor={i === 0 ? colors.ocean : colors.lagoon} />
+          ))}
         </MapView>
         <Pressable style={styles.mapExpandBtn} onPress={() => navigation.navigate('MapExplore')}>
-          <Text style={styles.mapExpandText}>Plein écran  ↗</Text>
+          <Text style={styles.mapExpandText}>{t('home.fullscreen')}</Text>
         </Pressable>
       </View>
 
       <SuggestionsRow onSelect={openSuggestion} />
 
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Nos services</Text>
+        <Text style={styles.sectionTitle}>{t('home.ourServices')}</Text>
         <Pressable onPress={() => navigation.navigate('AgencyList', {})}>
-          <Text style={styles.seeAll}>Voir tout →</Text>
+          <Text style={styles.seeAll}>{t('home.seeAll')}</Text>
         </Pressable>
       </View>
 
-      <ServicesCarousel services={SERVICES} onPressService={openService} />
+      <ServicesCarousel key={`${country.id}-${services.length}`} services={services} onPressService={openService} />
 
       {/* Pourquoi choisir [logo] ? */}
       <View style={styles.whyCard}>
         <View style={styles.whyHeader}>
-          <Text style={styles.whyTitle}>Pourquoi choisir</Text>
+          <Text style={styles.whyTitle}>{i18n.t('screens.pourquoiChoisir')}</Text>
           <Image source={require('../../../assets/logo-mark.png')} style={styles.whyLogo} />
           <Text style={styles.whyTitle}>?</Text>
           <View style={{ flex: 1 }} />
           <Pressable onPress={() => navigation.getParent()?.navigate('Profil')}>
-            <Text style={styles.whyMore}>En savoir plus ›</Text>
+            <Text style={styles.whyMore}>{i18n.t('screens.enSavoirPlus')}</Text>
           </Pressable>
         </View>
         <View style={styles.whyRow}>
-          {WHY_CHOOSE.map((w) => (
+          {WHY_CHOOSE().map((w) => (
             <View key={w.key} style={styles.whyItem}>
               <Text style={styles.whyIcon}>{w.icon}</Text>
               <Text style={styles.whyItemTitle}>{w.title}</Text>
@@ -181,40 +188,40 @@ export default function HomeScreen({ navigation }: any) {
         </View>
       </View>
 
-      <Pressable style={styles.promoBanner} onPress={() => navigation.navigate('ChooseProvider', { title: 'Voitures disponibles' })}>
+      <Pressable style={styles.promoBanner} onPress={() => navigation.navigate('ChooseProvider', { title: i18n.t('screens.voituresDisponibles') })}>
         <Image source={require('../../../assets/services/promo-banner.jpg')} style={StyleSheet.absoluteFillObject} resizeMode="cover" />
         <View style={styles.promoOverlay} />
         <View style={styles.promoContent}>
           <Text style={styles.promoCrown}>👑</Text>
-          <Text style={styles.promoTitle}>Savourez le luxe{'\n'}avec {APP_NAME}</Text>
-          <Text style={styles.promoSubtitle}>Offrez-vous une expérience de voyage unique aux Comores.</Text>
-          <View style={styles.promoBtn}><Text style={styles.promoBtnText}>Réserver le service qui vous correspond</Text></View>
+          <Text style={styles.promoTitle}>{t('home.luxuryTitle', { app: APP_NAME })}</Text>
+          <Text style={styles.promoSubtitle}>{t('home.luxurySubtitle', ctx)}</Text>
+          <View style={styles.promoBtn}><Text style={styles.promoBtnText}>{t('home.luxuryCta')}</Text></View>
         </View>
       </Pressable>
 
       {/* Planifiez vos sorties */}
       <Pressable style={styles.planCard} onPress={openPlanifierSorties}>
         <View style={styles.planTextBlock}>
-          <Text style={styles.planTitle}>{PLANIFIER_SORTIES.title}</Text>
-          <Text style={styles.planSubtitle}>{PLANIFIER_SORTIES.subtitle}</Text>
+          <Text style={styles.planTitle}>{PLANIFIER_SORTIES().title}</Text>
+          <Text style={styles.planSubtitle}>{PLANIFIER_SORTIES().subtitle}</Text>
           <View style={styles.planBtn}>
-            <Text style={styles.planBtnText}>Planifier</Text>
+            <Text style={styles.planBtnText}>{i18n.t('screens.planifier')}</Text>
             <Text style={styles.planBtnIcon}>🗓️</Text>
           </View>
         </View>
-        <Image source={PLANIFIER_SORTIES.image} style={styles.planImage} resizeMode="contain" />
+        <Image source={PLANIFIER_SORTIES().image} style={styles.planImage} resizeMode="contain" />
       </Pressable>
 
-      {/* Raha est l'app numéro 1 aux Comores */}
+      {/* Raha est l'app numéro 1 (texte propre à chaque pays, voir i18n home.rankTitle) */}
       <View style={styles.rankCard}>
         <Image source={require('../../../assets/home/trophy.png')} style={styles.rankTrophy} resizeMode="contain" />
         <View style={styles.rankTextBlock}>
-          <Text style={styles.rankTitle}>{APP_NAME} est l'app numéro 1{'\n'}aux Comores !</Text>
-          <Text style={styles.rankSubtitle}>Des milliers de clients nous font confiance pour leurs déplacements.</Text>
+          <Text style={styles.rankTitle}>{t('home.rankTitle', { app: APP_NAME, ...ctx })}</Text>
+          <Text style={styles.rankSubtitle}>{t('home.rankSubtitle')}</Text>
         </View>
         <View style={styles.rankBadge}>
           <Text style={styles.rankBadgeNumber}>+10K</Text>
-          <Text style={styles.rankBadgeLabel}>Clients satisfaits</Text>
+          <Text style={styles.rankBadgeLabel}>{i18n.t('screens.clientsSatisfaits')}</Text>
           <Text style={styles.rankBadgeStars}>★★★★★</Text>
         </View>
       </View>
@@ -222,8 +229,8 @@ export default function HomeScreen({ navigation }: any) {
       <Pressable style={styles.browseCard} onPress={() => navigation.navigate('AgencyList', {})}>
         <Text style={styles.browseIcon}>🏢</Text>
         <View style={{ flex: 1 }}>
-          <Text style={typography.h2}>Voir toutes les agences</Text>
-          <Text style={typography.bodyMuted}>Agences et particuliers partout aux Comores.</Text>
+          <Text style={typography.h2}>{t('home.allAgencies')}</Text>
+          <Text style={typography.bodyMuted}>{t('home.allAgenciesSub', ctx)}</Text>
         </View>
         <Text style={styles.chevron}>›</Text>
       </Pressable>
@@ -231,8 +238,8 @@ export default function HomeScreen({ navigation }: any) {
       <Pressable style={styles.browseCard} onPress={() => navigation.navigate('MyBookings')}>
         <Text style={styles.browseIcon}>🎫</Text>
         <View style={{ flex: 1 }}>
-          <Text style={typography.h2}>Mes réservations</Text>
-          <Text style={typography.bodyMuted}>Historique et trajets à venir</Text>
+          <Text style={typography.h2}>{t('home.myBookings')}</Text>
+          <Text style={typography.bodyMuted}>{t('home.myBookingsSub')}</Text>
         </View>
         <Text style={styles.chevron}>›</Text>
       </Pressable>

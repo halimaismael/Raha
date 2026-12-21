@@ -1,6 +1,10 @@
 const prisma = require('../config/db');
 const { nextMwanaReference } = require('../utils/professionalCode.util');
 const { notifyUser } = require('../utils/notify.util');
+const countryService = require('../services/country.service');
+const { formatDate } = require('../utils/datetime');
+const { adminCountryFilter, canAdminCountry } = require('../middleware/auth');
+const { normalizePhone } = require('../utils/phone');
 
 const DURATIONS = ['UNE_SEMAINE', 'UN_MOIS', 'UN_TRIMESTRE', 'ANNEE_SCOLAIRE'];
 
@@ -21,6 +25,14 @@ async function createMwanaRequest(req, res, next) {
       childrenNames, documents,
       appointmentDate,
     } = req.body;
+
+    // Raha Mwana est un service spécialisé : ouvert uniquement dans les pays
+    // où il est activé (aujourd'hui les Comores).
+    const user = await prisma.user.findUnique({ where: { id: req.auth.id }, select: { countryId: true } });
+    const country = await countryService.getCountry(user?.countryId || req.countryId);
+    if (!countryService.isServiceEnabled(country, 'MWANA')) {
+      return res.status(403).json({ message: "Maya Mwana n'est pas encore disponible dans votre pays." });
+    }
 
     if (!DURATIONS.includes(duration)) {
       return res.status(400).json({ message: 'Durée souhaitée invalide.' });
@@ -55,12 +67,18 @@ async function createMwanaRequest(req, res, next) {
       return res.status(400).json({ message: 'Merci de choisir un rendez-vous valide, dans le futur.' });
     }
 
+    const normalizedPhone = normalizePhone(contactPhone, country.id);
+    if (!normalizedPhone) {
+      return res.status(400).json({ message: `Numéro de téléphone invalide. Format attendu : ${country.dialCode} …` });
+    }
+
     const reference = await nextMwanaReference();
 
     const request = await prisma.mwanaRequest.create({
       data: {
         reference,
         userId: req.auth.id,
+        countryId: country.id,
         duration,
         numberOfPeople: Number(numberOfPeople),
         tripsPerDay: Number(tripsPerDay),
@@ -68,7 +86,7 @@ async function createMwanaRequest(req, res, next) {
         contactFirstName,
         contactLastName,
         contactEmail,
-        contactPhone,
+        contactPhone: normalizedPhone,
         childrenNames: names,
         documents: docs,
         appointmentDate: appt,
@@ -78,8 +96,8 @@ async function createMwanaRequest(req, res, next) {
     const io = req.app.get('io');
     await notifyUser(io, {
       userId: req.auth.id,
-      title: 'Rendez-vous Raha Mwana confirmé',
-      body: `${reference} — présentez-vous en agence le ${appt.toLocaleDateString('fr-FR')} avec vos justificatifs d'identité.`,
+      title: 'Rendez-vous Maya Mwana confirmé',
+      body: `${reference} — présentez-vous en agence le ${formatDate(appt, { timezone: country.timezone, locale: country.defaultLocale })} avec vos justificatifs d'identité.`,
     });
 
     res.status(201).json(request);
@@ -105,6 +123,12 @@ async function listMyMwanaRequests(req, res, next) {
 
 const STATUSES = ['PENDING', 'CONFIRMED', 'CANCELLED', 'COMPLETED'];
 
+// Un admin pays ne traite que les demandes de son pays.
+async function canEditMwana(req) {
+  const existing = await prisma.mwanaRequest.findUnique({ where: { id: req.params.id }, select: { countryId: true } });
+  return !!existing && canAdminCountry(req.auth, existing.countryId);
+}
+
 // GET /api/mwana-requests/admin/all — tous les rendez-vous Raha Mwana, avec
 // les infos du compte usager (pour référence) en plus des champs contact*
 // propres à chaque demande (le contact d'un rendez-vous peut différer du nom
@@ -112,7 +136,9 @@ const STATUSES = ['PENDING', 'CONFIRMED', 'CANCELLED', 'COMPLETED'];
 // plusieurs proches).
 async function listAllMwanaRequests(req, res, next) {
   try {
+    const countryId = adminCountryFilter(req);
     const requests = await prisma.mwanaRequest.findMany({
+      where: countryId ? { countryId } : {},
       include: {
         user: { select: { firstName: true, lastName: true, phone: true, email: true } },
       },
@@ -132,6 +158,7 @@ async function updateMwanaStatus(req, res, next) {
     if (!STATUSES.includes(status)) {
       return res.status(400).json({ message: `Statut invalide. Valeurs possibles : ${STATUSES.join(', ')}` });
     }
+    if (!(await canEditMwana(req))) return res.status(404).json({ message: 'Demande introuvable' });
     const request = await prisma.mwanaRequest.update({
       where: { id: req.params.id },
       data: { status },
@@ -149,6 +176,7 @@ async function updateDossierReviewed(req, res, next) {
     if (typeof reviewed !== 'boolean') {
       return res.status(400).json({ message: 'Le champ "reviewed" doit être un booléen (true/false).' });
     }
+    if (!(await canEditMwana(req))) return res.status(404).json({ message: 'Demande introuvable' });
     const request = await prisma.mwanaRequest.update({
       where: { id: req.params.id },
       data: { dossierReviewed: reviewed },

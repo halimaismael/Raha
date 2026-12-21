@@ -3,10 +3,14 @@ import { View, Text, StyleSheet, FlatList, ActivityIndicator, Pressable, Image }
 import { colors, radius, typography } from '../../theme/colors';
 import { api } from '../../services/api';
 import { Vehicle, VehicleRentalPeriod } from '../../types';
+import { useCountry } from '../../context/CountryContext';
+import { useTranslation } from 'react-i18next';
 
 type RentalVehicle = Vehicle & { rentalPeriods: VehicleRentalPeriod[] };
 
 export default function RentalVehicleListScreen({ route, navigation }: any) {
+  const { t } = useTranslation();
+  const { formatMoney, formatDate } = useCountry();
   const { ownerType, type, brand } = route.params || {};
   const [vehicles, setVehicles] = useState<RentalVehicle[]>([]);
   const [loading, setLoading] = useState(true);
@@ -27,11 +31,10 @@ export default function RentalVehicleListScreen({ route, navigation }: any) {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>‹ Retour</Text></Pressable>
-        <Text style={typography.display}>Véhicules à louer</Text>
+        <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>{t('screens.retour')}</Text></Pressable>
+        <Text style={typography.display}>{t('screens.vehiculesALouer')}</Text>
         <Text style={typography.bodyMuted}>
-          {vehicles.length} véhicule{vehicles.length > 1 ? 's' : ''} disponible{vehicles.length > 1 ? 's' : ''} à la location
-        </Text>
+          {vehicles.length}{' '}{t('screens.vehicule')}{vehicles.length > 1 ? 's' : ''}{' '}{t('screens.disponible2')}{vehicles.length > 1 ? 's' : ''}{' '}{t('screens.aLaLocation')}</Text>
       </View>
 
       {loading ? (
@@ -54,15 +57,15 @@ export default function RentalVehicleListScreen({ route, navigation }: any) {
                 <View style={{ flex: 1 }}>
                   <Text style={typography.h2}>{item.brand} {item.model}</Text>
                   <Text style={typography.bodyMuted}>
-                    {item.agency?.name || (item.independentDriver ? `${item.independentDriver.firstName} ${item.independentDriver.lastName}` : 'Particulier')}
+                    {item.agency?.name || (item.independentDriver ? `${item.independentDriver.firstName} ${item.independentDriver.lastName}` : t('screens.particulier2'))}
                   </Text>
                   <View style={styles.tagsRow}>
                     <View style={[styles.tag, !item.agency ? styles.tagParticulier : styles.tagAgence]}>
-                      <Text style={styles.tagText}>{!item.agency ? 'Particulier' : 'Agence'}</Text>
+                      <Text style={styles.tagText}>{!item.agency ? t('screens.particulier2') : t('screens.agence2')}</Text>
                     </View>
                   </View>
                 </View>
-                <Text style={styles.price}>{item.basePrice.toLocaleString('fr-FR')}{'\n'}KMF/jour</Text>
+                <Text style={styles.price}>{formatMoney(item.basePrice, item.currency)}{'\n'}{t('screens.jour')}</Text>
               </View>
 
               <View style={styles.periodsBlock}>
@@ -73,10 +76,9 @@ export default function RentalVehicleListScreen({ route, navigation }: any) {
                     onPress={() => navigation.navigate('RentalBooking', { vehicle: item, period: p })}
                   >
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.periodDates}>
-                        Du {new Date(p.startDate).toLocaleDateString('fr-FR')} au {new Date(p.endDate).toLocaleDateString('fr-FR')}
+                      <Text style={styles.periodDates}>{t('screens.du')}{' '}{formatDate(p.startDate)}{' '}{t('screens.au')}{' '}{formatDate(p.endDate)}
                       </Text>
-                      <Text style={styles.periodRemaining}>{p.remainingDays} jour{p.remainingDays > 1 ? 's' : ''} restant{p.remainingDays > 1 ? 's' : ''}</Text>
+                      <Text style={styles.periodRemaining}>{p.remainingDays}{' '}{t('screens.jour2')}{p.remainingDays > 1 ? 's' : ''}{' '}{t('screens.restant')}{p.remainingDays > 1 ? 's' : ''}</Text>
                     </View>
                     <Text style={styles.chevron}>›</Text>
                   </Pressable>
@@ -84,7 +86,7 @@ export default function RentalVehicleListScreen({ route, navigation }: any) {
               </View>
             </View>
           )}
-          ListEmptyComponent={<Text style={typography.bodyMuted}>Aucun véhicule disponible à la location pour ces critères.</Text>}
+          ListEmptyComponent={<Text style={typography.bodyMuted}>{t('screens.aucunVehiculeDisponibleALaLocation')}</Text>}
         />
       )}
     </View>

@@ -3,12 +3,14 @@ import { View, Text, StyleSheet, Pressable, ActivityIndicator, Alert } from 'rea
 import { useFocusEffect } from '@react-navigation/native';
 import { colors, radius, typography } from '../../theme/colors';
 import { useAuth } from '../../context/AuthContext';
+import { useTranslation } from 'react-i18next';
 
 // Affiché à la place de l'espace professionnel tant que le dossier du
 // chauffeur indépendant n'a pas été validé par Raha (statut PENDING). Une
 // fois validé (statut APPROVED), le RootNavigator bascule automatiquement
 // vers l'espace professionnel complet dès que le profil est rafraîchi.
 export default function IndependentPendingScreen() {
+  const { t } = useTranslation();
   const { independentProfile, refreshProfile, logout } = useAuth();
   const [checking, setChecking] = useState(false);
 
@@ -34,28 +36,28 @@ export default function IndependentPendingScreen() {
       <View style={styles.card}>
         <Text style={styles.icon}>{suspended ? '⛔' : '⏳'}</Text>
         <Text style={styles.title}>
-          {suspended ? 'Compte suspendu' : 'En attente de validation'}
+          {suspended ? t('screens.compteSuspendu') : t('screens.enAttenteDeValidation')}
         </Text>
         <Text style={styles.body}>
           {suspended
-            ? "Votre compte a été suspendu par la plateforme. Contactez le support Raha pour plus d'informations."
-            : `Bonjour ${independentProfile?.firstName || ''}, votre dossier est en cours de vérification par notre équipe. Une fois validé, votre identifiant professionnel Raha (RAHA-CH-xxxxxx) vous sera attribué et cet écran laissera place à votre espace chauffeur. Patientez un instant.`}
+            ? t('screens.votreCompteAEteSuspenduPar')
+            : t('screens.bonjourVotreDossierEstEnCours', { v0: independentProfile?.firstName || '' })}
         </Text>
 
         {!suspended && (
           <Pressable style={styles.refreshBtn} onPress={handleRefresh} disabled={checking}>
-            {checking ? <ActivityIndicator color={colors.white} /> : <Text style={styles.refreshBtnText}>Actualiser</Text>}
+            {checking ? <ActivityIndicator color={colors.white} /> : <Text style={styles.refreshBtnText}>{t('screens.actualiser')}</Text>}
           </Pressable>
         )}
 
         <Pressable
           style={styles.logoutBtn}
-          onPress={() => Alert.alert('Se déconnecter', 'Voulez-vous vraiment vous déconnecter ?', [
-            { text: 'Annuler', style: 'cancel' },
-            { text: 'Se déconnecter', style: 'destructive', onPress: logout },
+          onPress={() => Alert.alert(t('screens.seDeconnecter'), t('screens.voulezVousVraimentVousDeconnecter'), [
+            { text: t('screens.annuler'), style: 'cancel' },
+            { text: t('screens.seDeconnecter'), style: 'destructive', onPress: logout },
           ])}
         >
-          <Text style={styles.logoutText}>Se déconnecter</Text>
+          <Text style={styles.logoutText}>{t('screens.seDeconnecter')}</Text>
         </Pressable>
       </View>
     </View>

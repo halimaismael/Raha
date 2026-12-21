@@ -5,6 +5,8 @@ import { colors, radius, typography } from '../../theme/colors';
 import { api } from '../../services/api';
 import { Vehicle, VehicleType, VehicleRentalPeriod } from '../../types';
 import { pickPhotoFromDevice } from '../../utils/imagePicker';
+import { useCountry } from '../../context/CountryContext';
+import { useTranslation } from 'react-i18next';
 
 const VEHICLE_TYPES: VehicleType[] = ['VOITURE', 'TAXI', 'BUS', 'CAMION'];
 
@@ -20,6 +22,8 @@ function isValidDate(v: string) {
 }
 
 export default function ProVehiclesScreen() {
+  const { t } = useTranslation();
+  const { country, formatMoney, formatDate, toMinor, fromMinor } = useCountry();
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
@@ -53,10 +57,10 @@ export default function ProVehiclesScreen() {
   async function addPeriod() {
     if (!rentalVehicle) return;
     if (!isValidDate(periodForm.startDate) || !isValidDate(periodForm.endDate)) {
-      return Alert.alert('Dates invalides', 'Utilisez le format AAAA-MM-JJ, ex : 2026-09-01.');
+      return Alert.alert(t('screens.datesInvalides'), t('screens.utilisezLeFormatAaaaMmJj'));
     }
     if (new Date(periodForm.endDate) < new Date(periodForm.startDate)) {
-      return Alert.alert('Dates invalides', 'La date de fin doit être après la date de début.');
+      return Alert.alert(t('screens.datesInvalides'), t('screens.laDateDeFinDoitEtre'));
     }
     setSavingPeriod(true);
     try {
@@ -64,7 +68,7 @@ export default function ProVehiclesScreen() {
       setPeriodForm(EMPTY_PERIOD_FORM);
       await loadPeriods(rentalVehicle.id);
     } catch (err: any) {
-      Alert.alert('Erreur', err?.response?.data?.message || "Impossible d'ajouter cette période.");
+      Alert.alert(t('screens.erreur'), err?.response?.data?.message || t('screens.impossibleDAjouterCettePeriode'));
     } finally {
       setSavingPeriod(false);
     }
@@ -76,24 +80,24 @@ export default function ProVehiclesScreen() {
       await api.patch(`/vehicles/rental-periods/${period.id}`, { active: !period.active });
       await loadPeriods(rentalVehicle.id);
     } catch (err: any) {
-      Alert.alert('Erreur', err?.response?.data?.message || 'Impossible de modifier cette période.');
+      Alert.alert(t('screens.erreur'), err?.response?.data?.message || t('screens.impossibleDeModifierCettePeriode'));
     }
   }
 
   function confirmDeletePeriod(period: VehicleRentalPeriod) {
     if (!rentalVehicle) return;
     if (period.bookedDays > 0) {
-      return Alert.alert('Impossible', 'Cette période a déjà des jours réservés — désactivez-la plutôt.');
+      return Alert.alert(t('screens.impossible'), t('screens.cettePeriodeADejaDesJours'));
     }
-    Alert.alert('Supprimer cette période ?', 'Cette action est irréversible.', [
-      { text: 'Annuler', style: 'cancel' },
+    Alert.alert(t('screens.supprimerCettePeriode'), t('screens.cetteActionEstIrreversible'), [
+      { text: t('screens.annuler'), style: 'cancel' },
       {
-        text: 'Supprimer', style: 'destructive', onPress: async () => {
+        text: t('screens.supprimer'), style: 'destructive', onPress: async () => {
           try {
             await api.delete(`/vehicles/rental-periods/${period.id}`);
             await loadPeriods(rentalVehicle.id);
           } catch (err: any) {
-            Alert.alert('Erreur', err?.response?.data?.message || 'Impossible de supprimer cette période.');
+            Alert.alert(t('screens.erreur'), err?.response?.data?.message || t('screens.impossibleDeSupprimerCettePeriode'));
           }
         },
       },
@@ -127,22 +131,24 @@ export default function ProVehiclesScreen() {
     setEditingId(v.id);
     setForm({
       type: v.type, brand: v.brand, model: v.model, plateNumber: v.plateNumber || '',
-      seatCapacity: String(v.seatCapacity), basePrice: String(v.basePrice),
-      pricePerKm: v.pricePerKm ? String(v.pricePerKm) : '', photoUrl: v.photoUrl || '',
+      // Montants reçus en unité mineure (centimes...) -> affichés en unité courante
+      seatCapacity: String(v.seatCapacity), basePrice: String(fromMinor(v.basePrice)),
+      pricePerKm: v.pricePerKm ? String(fromMinor(v.pricePerKm)) : '', photoUrl: v.photoUrl || '',
     });
     setModalOpen(true);
   }
 
   async function save() {
     if (!form.brand || !form.model || !form.plateNumber || !form.basePrice) {
-      return Alert.alert('Champs requis', 'Marque, modèle, immatriculation et prix de base sont obligatoires.');
+      return Alert.alert(t('screens.champsRequis'), t('screens.marqueModeleImmatriculationEtPrixDe'));
     }
     setSaving(true);
     const payload = {
       type: form.type, brand: form.brand, model: form.model, plateNumber: form.plateNumber,
       seatCapacity: Number(form.seatCapacity) || 4,
-      basePrice: Number(form.basePrice) || 0,
-      pricePerKm: form.pricePerKm ? Number(form.pricePerKm) : undefined,
+      // Envoyés au backend en entiers, unité mineure de la devise du pays
+      basePrice: toMinor(form.basePrice) ?? 0,
+      pricePerKm: form.pricePerKm ? toMinor(form.pricePerKm) ?? undefined : undefined,
       photoUrl: form.photoUrl || undefined,
     };
     try {
@@ -151,25 +157,25 @@ export default function ProVehiclesScreen() {
       setModalOpen(false);
       await load();
     } catch (err: any) {
-      Alert.alert('Erreur', err?.response?.data?.message || 'Impossible d\'enregistrer ce véhicule.');
+      Alert.alert(t('screens.erreur'), err?.response?.data?.message || t('screens.impossibleDEnregistrerCeVehicule'));
     } finally {
       setSaving(false);
     }
   }
 
   function confirmDelete(id: string) {
-    Alert.alert('Supprimer ce véhicule ?', 'Cette action est irréversible.', [
-      { text: 'Annuler', style: 'cancel' },
-      { text: 'Supprimer', style: 'destructive', onPress: async () => { await api.delete(`/vehicles/${id}`); load(); } },
+    Alert.alert(t('screens.supprimerCeVehicule'), t('screens.cetteActionEstIrreversible'), [
+      { text: t('screens.annuler'), style: 'cancel' },
+      { text: t('screens.supprimer'), style: 'destructive', onPress: async () => { await api.delete(`/vehicles/${id}`); load(); } },
     ]);
   }
 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={typography.display}>Mes véhicules</Text>
+        <Text style={typography.display}>{t('screens.mesVehicules')}</Text>
         <Pressable style={styles.addBtn} onPress={openCreate}>
-          <Text style={styles.addBtnText}>+ Ajouter</Text>
+          <Text style={styles.addBtnText}>{t('screens.ajouter')}</Text>
         </Pressable>
       </View>
 
@@ -180,7 +186,7 @@ export default function ProVehiclesScreen() {
           data={vehicles}
           keyExtractor={(v) => v.id}
           contentContainerStyle={{ padding: 20 }}
-          ListEmptyComponent={<Text style={typography.bodyMuted}>Vous n'avez pas encore ajouté de véhicule.</Text>}
+          ListEmptyComponent={<Text style={typography.bodyMuted}>{t('screens.vousNAvezPasEncoreAjoute')}</Text>}
           renderItem={({ item }) => (
             <View style={styles.card}>
               <View style={styles.cardTop}>
@@ -189,14 +195,14 @@ export default function ProVehiclesScreen() {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={typography.h2}>{item.brand} {item.model}</Text>
-                  <Text style={styles.plate}>{item.plateNumber} · {item.seatCapacity} places</Text>
-                  <Text style={styles.price}>{item.basePrice.toLocaleString('fr-FR')} KMF{item.status !== 'ACTIVE' ? ` · ${item.status}` : ''}</Text>
+                  <Text style={styles.plate}>{item.plateNumber} · {item.seatCapacity}{' '}{t('screens.places')}</Text>
+                  <Text style={styles.price}>{formatMoney(item.basePrice, item.currency)}{item.status !== 'ACTIVE' ? ` · ${item.status}` : ''}</Text>
                 </View>
               </View>
               <View style={styles.actionsRow}>
-                <Pressable style={styles.editBtn} onPress={() => openEdit(item)}><Text style={styles.editBtnText}>Modifier</Text></Pressable>
-                <Pressable style={styles.rentBtn} onPress={() => openRental(item)}><Text style={styles.rentBtnText}>🔑 Location</Text></Pressable>
-                <Pressable style={styles.deleteBtn} onPress={() => confirmDelete(item.id)}><Text style={styles.deleteBtnText}>Supprimer</Text></Pressable>
+                <Pressable style={styles.editBtn} onPress={() => openEdit(item)}><Text style={styles.editBtnText}>{t('screens.modifier')}</Text></Pressable>
+                <Pressable style={styles.rentBtn} onPress={() => openRental(item)}><Text style={styles.rentBtnText}>{t('screens.location')}</Text></Pressable>
+                <Pressable style={styles.deleteBtn} onPress={() => confirmDelete(item.id)}><Text style={styles.deleteBtnText}>{t('screens.supprimer')}</Text></Pressable>
               </View>
             </View>
           )}
@@ -207,9 +213,9 @@ export default function ProVehiclesScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <ScrollView>
-              <Text style={typography.h1}>{editingId ? 'Modifier le véhicule' : 'Nouveau véhicule'}</Text>
+              <Text style={typography.h1}>{editingId ? t('screens.modifierLeVehicule') : t('screens.nouveauVehicule')}</Text>
 
-              <Text style={styles.label}>Type</Text>
+              <Text style={styles.label}>{t('screens.type')}</Text>
               <View style={styles.typeRow}>
                 {VEHICLE_TYPES.map((t) => (
                   <Pressable key={t} style={[styles.typePill, form.type === t && styles.typePillActive]} onPress={() => setForm({ ...form, type: t })}>
@@ -218,19 +224,19 @@ export default function ProVehiclesScreen() {
                 ))}
               </View>
 
-              <Text style={styles.label}>Marque</Text>
+              <Text style={styles.label}>{t('screens.marque')}</Text>
               <TextInput style={styles.input} value={form.brand} onChangeText={(v) => setForm({ ...form, brand: v })} placeholder="Toyota" placeholderTextColor={colors.slate} />
-              <Text style={styles.label}>Modèle</Text>
+              <Text style={styles.label}>{t('screens.modele')}</Text>
               <TextInput style={styles.input} value={form.model} onChangeText={(v) => setForm({ ...form, model: v })} placeholder="Hilux" placeholderTextColor={colors.slate} />
-              <Text style={styles.label}>Immatriculation</Text>
-              <TextInput style={styles.input} value={form.plateNumber} onChangeText={(v) => setForm({ ...form, plateNumber: v })} placeholder="AB-1234-KM" placeholderTextColor={colors.slate} />
-              <Text style={styles.label}>Nombre de places</Text>
+              <Text style={styles.label}>{t('screens.immatriculation')}</Text>
+              <TextInput style={styles.input} value={form.plateNumber} onChangeText={(v) => setForm({ ...form, plateNumber: v })} placeholder={`AB-1234-${country.id}`} placeholderTextColor={colors.slate} />
+              <Text style={styles.label}>{t('screens.nombreDePlaces')}</Text>
               <TextInput style={styles.input} value={form.seatCapacity} onChangeText={(v) => setForm({ ...form, seatCapacity: v })} keyboardType="numeric" placeholderTextColor={colors.slate} />
-              <Text style={styles.label}>Prix de base (KMF)</Text>
+              <Text style={styles.label}>{t('screens.prixDeBase')}{country.currency})</Text>
               <TextInput style={styles.input} value={form.basePrice} onChangeText={(v) => setForm({ ...form, basePrice: v })} keyboardType="numeric" placeholder="15000" placeholderTextColor={colors.slate} />
-              <Text style={styles.label}>Prix / km (optionnel)</Text>
+              <Text style={styles.label}>{t('screens.prixKmOptionnel')}</Text>
               <TextInput style={styles.input} value={form.pricePerKm} onChangeText={(v) => setForm({ ...form, pricePerKm: v })} keyboardType="numeric" placeholderTextColor={colors.slate} />
-              <Text style={styles.label}>Photo du véhicule (optionnel)</Text>
+              <Text style={styles.label}>{t('screens.photoDuVehiculeOptionnel')}</Text>
               <View style={styles.photoRow}>
                 <View style={styles.photoPreview}>
                   {form.photoUrl ? (
@@ -242,20 +248,20 @@ export default function ProVehiclesScreen() {
                 <View style={{ flex: 1 }}>
                   <Pressable style={styles.photoBtn} onPress={choosePhoto} disabled={pickingPhoto}>
                     <Text style={styles.photoBtnText}>
-                      {pickingPhoto ? 'Chargement...' : form.photoUrl ? 'Changer la photo' : 'Importer une photo'}
+                      {pickingPhoto ? t('screens.chargement') : form.photoUrl ? t('screens.changerLaPhoto') : t('screens.importerUnePhoto')}
                     </Text>
                   </Pressable>
                   {!!form.photoUrl && (
                     <Pressable onPress={() => setForm((f) => ({ ...f, photoUrl: '' }))}>
-                      <Text style={styles.photoRemove}>Retirer la photo</Text>
+                      <Text style={styles.photoRemove}>{t('screens.retirerLaPhoto')}</Text>
                     </Pressable>
                   )}
                 </View>
               </View>
 
               <View style={styles.modalActions}>
-                <Pressable style={styles.cancelBtn} onPress={() => setModalOpen(false)}><Text style={styles.cancelBtnText}>Annuler</Text></Pressable>
-                <Pressable style={styles.saveBtn} onPress={save} disabled={saving}><Text style={styles.saveBtnText}>{saving ? '...' : 'Enregistrer'}</Text></Pressable>
+                <Pressable style={styles.cancelBtn} onPress={() => setModalOpen(false)}><Text style={styles.cancelBtnText}>{t('screens.annuler')}</Text></Pressable>
+                <Pressable style={styles.saveBtn} onPress={save} disabled={saving}><Text style={styles.saveBtnText}>{saving ? '...' : t('screens.enregistrer')}</Text></Pressable>
               </View>
             </ScrollView>
           </View>
@@ -266,40 +272,39 @@ export default function ProVehiclesScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <ScrollView>
-              <Text style={typography.h1}>Mettre en location</Text>
+              <Text style={typography.h1}>{t('screens.mettreEnLocation')}</Text>
               <Text style={typography.bodyMuted}>{rentalVehicle?.brand} {rentalVehicle?.model}</Text>
 
-              <Text style={styles.label}>Périodes de location</Text>
+              <Text style={styles.label}>{t('screens.periodesDeLocation')}</Text>
               {loadingPeriods ? (
                 <ActivityIndicator color={colors.ocean} style={{ marginTop: 12 }} />
               ) : rentalPeriods.length === 0 ? (
-                <Text style={typography.bodyMuted}>Aucune période pour l'instant.</Text>
+                <Text style={typography.bodyMuted}>{t('screens.aucunePeriodePourLInstant')}</Text>
               ) : (
                 rentalPeriods.map((p) => (
                   <View key={p.id} style={styles.periodCard}>
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.periodDates}>
-                        Du {new Date(p.startDate).toLocaleDateString('fr-FR')} au {new Date(p.endDate).toLocaleDateString('fr-FR')}
+                      <Text style={styles.periodDates}>{t('screens.du')}{' '}{formatDate(p.startDate)}{' '}{t('screens.au')}{' '}{formatDate(p.endDate)}
                       </Text>
                       <Text style={styles.periodMeta}>
-                        {p.remainingDays} / {p.totalDays} jour{p.totalDays > 1 ? 's' : ''} restant{p.remainingDays > 1 ? 's' : ''}
-                        {!p.active ? ' · Désactivée' : ''}
+                        {p.remainingDays} / {p.totalDays}{' '}{t('screens.jour2')}{p.totalDays > 1 ? 's' : ''}{' '}{t('screens.restant')}{p.remainingDays > 1 ? 's' : ''}
+                        {!p.active ? " " + t('screens.desactivee') : ''}
                       </Text>
                     </View>
                     <Pressable style={[styles.periodToggle, p.active && styles.periodToggleActive]} onPress={() => togglePeriod(p)}>
-                      <Text style={[styles.periodToggleText, p.active && styles.periodToggleTextActive]}>{p.active ? 'Active' : 'Inactive'}</Text>
+                      <Text style={[styles.periodToggleText, p.active && styles.periodToggleTextActive]}>{p.active ? t('screens.active') : t('screens.inactive')}</Text>
                     </Pressable>
                     <Pressable onPress={() => confirmDeletePeriod(p)} style={{ marginLeft: 10 }}>
-                      <Text style={styles.periodDelete}>Suppr.</Text>
+                      <Text style={styles.periodDelete}>{t('screens.suppr')}</Text>
                     </Pressable>
                   </View>
                 ))
               )}
 
-              <Text style={styles.label}>Nouvelle période (ex : du 1er au 7 septembre)</Text>
+              <Text style={styles.label}>{t('screens.nouvellePeriodeExDu1erAu')}</Text>
               <View style={styles.row}>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.subLabel}>Date de début</Text>
+                  <Text style={styles.subLabel}>{t('screens.dateDeDebut')}</Text>
                   <TextInput
                     style={styles.input}
                     value={periodForm.startDate}
@@ -309,7 +314,7 @@ export default function ProVehiclesScreen() {
                   />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.subLabel}>Date de fin</Text>
+                  <Text style={styles.subLabel}>{t('screens.dateDeFin')}</Text>
                   <TextInput
                     style={styles.input}
                     value={periodForm.endDate}
@@ -320,11 +325,11 @@ export default function ProVehiclesScreen() {
                 </View>
               </View>
               <Pressable style={styles.addPeriodBtn} onPress={addPeriod} disabled={savingPeriod}>
-                <Text style={styles.addPeriodBtnText}>{savingPeriod ? 'Ajout...' : '+ Ajouter cette période'}</Text>
+                <Text style={styles.addPeriodBtnText}>{savingPeriod ? t('screens.ajout') : t('screens.ajouterCettePeriode')}</Text>
               </Pressable>
 
               <View style={styles.modalActions}>
-                <Pressable style={styles.saveBtn} onPress={() => setRentalVehicle(null)}><Text style={styles.saveBtnText}>Fermer</Text></Pressable>
+                <Pressable style={styles.saveBtn} onPress={() => setRentalVehicle(null)}><Text style={styles.saveBtnText}>{t('screens.fermer')}</Text></Pressable>
               </View>
             </ScrollView>
           </View>

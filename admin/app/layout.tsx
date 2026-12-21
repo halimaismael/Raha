@@ -3,9 +3,9 @@ import './globals.css';
 import { AuthProvider } from '../context/AuthContext';
 
 export const metadata: Metadata = {
-  title: 'Raha — Espace Agence',
+  title: 'Maya — Espace Agence',
   description:
-    'Votre trajet, notre priorité. Plateforme de gestion des agences de transport en Grande Comore : véhicules, chauffeurs, trajets et réservations.',
+    'Votre trajet, notre priorité. Plateforme de gestion des agences de transport : véhicules, chauffeurs, trajets et réservations.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

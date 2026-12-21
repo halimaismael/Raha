@@ -14,7 +14,7 @@ async function launchLibrary(): Promise<string | null> {
   if (!perm.granted) {
     Alert.alert(
       'Autorisation requise',
-      "Raha a besoin d'accéder à vos photos pour choisir une image. Autorisez l'accès dans les réglages de votre téléphone."
+      "Maya a besoin d'accéder à vos photos pour choisir une image. Autorisez l'accès dans les réglages de votre téléphone."
     );
     return null;
   }
@@ -36,7 +36,7 @@ async function launchCamera(): Promise<string | null> {
   if (!perm.granted) {
     Alert.alert(
       'Autorisation requise',
-      "Raha a besoin d'accéder à l'appareil photo pour prendre une photo. Autorisez l'accès dans les réglages de votre téléphone."
+      "Maya a besoin d'accéder à l'appareil photo pour prendre une photo. Autorisez l'accès dans les réglages de votre téléphone."
     );
     return null;
   }

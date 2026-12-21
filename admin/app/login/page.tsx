@@ -32,10 +32,10 @@ export default function LoginPage() {
       {/* Panneau visuel */}
       <div className="hidden lg:flex w-1/2 bg-ocean relative overflow-hidden flex-col justify-between p-14">
         <div className="flex items-center gap-3 relative z-10">
-          <span className="w-11 h-11 rounded-xl bg-white/95 shadow-soft flex items-center justify-center p-1.5 flex-shrink-0">
-            <Image src="/logo-mark.png" alt="Raha" width={36} height={36} className="w-full h-full object-contain" priority />
+          <span className="w-11 h-11 rounded-xl overflow-hidden shadow-soft flex items-center justify-center flex-shrink-0">
+            <Image src="/logo-mark.png" alt="Maya" width={36} height={36} className="w-full h-full object-contain" priority />
           </span>
-          <div className="text-sand text-xl font-display font-bold tracking-tight">Raha</div>
+          <div className="text-sand text-xl font-display font-bold tracking-tight">Maya</div>
         </div>
 
         <div className="relative z-10">
@@ -45,7 +45,7 @@ export default function LoginPage() {
           </h1>
           <p className="text-sand/70 mt-4 max-w-sm">
             Véhicules, trajets, réservations et paiements — tout depuis un seul tableau de bord,
-            pensé pour la Grande Comore.
+            pensé pour chaque pays où Maya est présent.
           </p>
         </div>
 
@@ -64,11 +64,11 @@ export default function LoginPage() {
       <div className="flex-1 flex items-center justify-center p-8">
         <form onSubmit={handleSubmit} className="w-full max-w-sm">
           <div className="flex lg:hidden items-center gap-2.5 mb-8">
-            <span className="w-9 h-9 rounded-lg bg-ocean flex items-center justify-center p-1.5 flex-shrink-0">
-              <Image src="/logo-mark.png" alt="Raha" width={28} height={28} className="w-full h-full object-contain" priority />
+            <span className="w-9 h-9 rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0">
+              <Image src="/logo-mark.png" alt="Maya" width={28} height={28} className="w-full h-full object-contain" priority />
             </span>
             <div>
-              <div className="text-base font-display font-bold text-charcoal leading-tight">Raha</div>
+              <div className="text-base font-display font-bold text-charcoal leading-tight">Maya</div>
               <div className="text-[11px] text-coral italic leading-tight">Votre trajet, notre priorité</div>
             </div>
           </div>

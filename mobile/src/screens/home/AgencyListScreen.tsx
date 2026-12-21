@@ -4,8 +4,12 @@ import { colors, typography } from '../../theme/colors';
 import AgencyCard from '../../components/AgencyCard';
 import { api } from '../../services/api';
 import { Agency } from '../../types';
+import { useCountry } from '../../context/CountryContext';
+import { useTranslation } from 'react-i18next';
 
 export default function AgencyListScreen({ route, navigation }: any) {
+  const { t } = useTranslation();
+  const { country } = useCountry();
   const { type, purpose } = route.params || {};
   const [agencies, setAgencies] = useState<Agency[]>([]);
   const [loading, setLoading] = useState(true);
@@ -16,7 +20,7 @@ export default function AgencyListScreen({ route, navigation }: any) {
         const { data } = await api.get('/agencies');
         setAgencies(data);
       } catch (e) {
-        console.warn('Erreur chargement agences', e);
+        console.warn(t('screens.erreurChargementAgences'), e);
       } finally {
         setLoading(false);
       }
@@ -26,9 +30,9 @@ export default function AgencyListScreen({ route, navigation }: any) {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>‹ Retour</Text></Pressable>
-        <Text style={typography.display}>Agences</Text>
-        <Text style={typography.bodyMuted}>{agencies.length} agences disponibles en Grande Comore</Text>
+        <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>{t('screens.retour')}</Text></Pressable>
+        <Text style={typography.display}>{t('screens.agences')}</Text>
+        <Text style={typography.bodyMuted}>{agencies.length}{' '}{t('screens.agencesDisponibles')}{' '}{country.flag} {country.name}</Text>
       </View>
 
       {loading ? (
@@ -41,7 +45,7 @@ export default function AgencyListScreen({ route, navigation }: any) {
           renderItem={({ item }) => (
             <AgencyCard agency={item} onPress={() => navigation.navigate('VehicleList', { agencyId: item.id, agencyName: item.name, type, purpose })} />
           )}
-          ListEmptyComponent={<Text style={typography.bodyMuted}>Aucune agence disponible pour le moment.</Text>}
+          ListEmptyComponent={<Text style={typography.bodyMuted}>{t('screens.aucuneAgenceDisponiblePourLeMoment')}</Text>}
         />
       )}
     </View>

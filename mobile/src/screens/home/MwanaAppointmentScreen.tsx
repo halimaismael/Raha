@@ -3,10 +3,13 @@ import { View, Text, TextInput, StyleSheet, Pressable, ScrollView, ActivityIndic
 import { colors, radius, typography } from '../../theme/colors';
 import { api } from '../../services/api';
 import { pickPhotoFromDevice } from '../../utils/imagePicker';
+import PhoneInput from '../../components/PhoneInput';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 
 const TIME_SLOTS = ['08:00', '09:00', '10:00', '11:00', '14:00', '15:00', '16:00'];
-const DAY_NAMES = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
-const MONTH_SHORT = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
+const DAY_NAMES = () => i18n.t('calendar.daysShort', { returnObjects: true }) as string[];
+const MONTH_SHORT = () => i18n.t('calendar.monthsShort', { returnObjects: true }) as string[];
 
 function buildNextDays(count: number) {
   const days: Date[] = [];
@@ -24,6 +27,7 @@ function isValidEmail(v: string) {
 }
 
 export default function MwanaAppointmentScreen({ route, navigation }: any) {
+  const { t } = useTranslation();
   const { title, duration, durationLabel, numberOfPeople, childrenNames, tripsPerDay, city } = route.params || {};
 
   const [firstName, setFirstName] = useState('');
@@ -45,27 +49,27 @@ export default function MwanaAppointmentScreen({ route, navigation }: any) {
   }
 
   function handleRemoveDocument(index: number) {
-    Alert.alert('Retirer ce justificatif ?', undefined, [
-      { text: 'Annuler', style: 'cancel' },
-      { text: 'Retirer', style: 'destructive', onPress: () => setDocuments((docs) => docs.filter((_, i) => i !== index)) },
+    Alert.alert(t('screens.retirerCeJustificatif'), undefined, [
+      { text: t('screens.annuler'), style: 'cancel' },
+      { text: t('screens.retirer'), style: 'destructive', onPress: () => setDocuments((docs) => docs.filter((_, i) => i !== index)) },
     ]);
   }
 
   async function handleConfirm() {
     if (!firstName.trim() || !lastName.trim() || !phone.trim()) {
-      setError('Merci de renseigner votre nom, prénom et numéro de contact.');
+      setError(t('screens.merciDeRenseignerVotreNomPrenom'));
       return;
     }
     if (!isValidEmail(email)) {
-      setError('Merci de renseigner une adresse email valide.');
+      setError(t('screens.merciDeRenseignerUneAdresseEmail'));
       return;
     }
     if (documents.length === 0) {
-      setError("Merci de joindre au moins un justificatif (pièce d'identité, extrait de naissance ou carte scolaire de l'enfant).");
+      setError(t('screens.merciDeJoindreAuMoinsUn'));
       return;
     }
     if (!selectedDay || !selectedTime) {
-      setError('Merci de choisir un jour et une heure de rendez-vous.');
+      setError(t('screens.merciDeChoisirUnJourEt'));
       return;
     }
     setError('');
@@ -90,7 +94,7 @@ export default function MwanaAppointmentScreen({ route, navigation }: any) {
       });
       setReference(data?.reference || null);
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Envoi impossible pour le moment, réessayez.');
+      setError(err?.response?.data?.message || t('screens.envoiImpossiblePourLeMomentReessayez'));
     } finally {
       setLoading(false);
     }
@@ -100,36 +104,33 @@ export default function MwanaAppointmentScreen({ route, navigation }: any) {
     return (
       <ScrollView style={styles.container} contentContainerStyle={{ padding: 24, paddingTop: 60, paddingBottom: 60 }}>
         <View style={styles.successBadge}><Text style={{ fontSize: 30 }}>✅</Text></View>
-        <Text style={typography.display}>Rendez-vous confirmé</Text>
-        <Text style={styles.successText}>
-          Votre demande {reference} pour {title || 'Raha Mwana'} a bien été enregistrée. Présentez-vous
-          en agence au créneau choisi avec les originaux de vos justificatifs pour finaliser votre dossier.
-        </Text>
+        <Text style={typography.display}>{t('screens.rendezVousConfirme')}</Text>
+        <Text style={styles.successText}>{t('screens.votreDemande')}{' '}{reference}{' '}{t('screens.pour')}{' '}{title || 'Maya Mwana'}{' '}{t('screens.aBienEteEnregistreePresentezVous')}</Text>
 
         <View style={styles.recapCard}>
-          <Text style={styles.recapTitle}>Récapitulatif du rendez-vous</Text>
-          <RecapRow label="Référence" value={reference} />
-          <RecapRow label="Rendez-vous" value={`${DAY_NAMES[selectedDay.getDay()]} ${selectedDay.getDate()} ${MONTH_SHORT[selectedDay.getMonth()]} à ${selectedTime}`} />
-          <RecapRow label="Ville" value={city} />
-          <RecapRow label="Durée souhaitée" value={durationLabel} />
-          <RecapRow label="Personnes" value={`${numberOfPeople}`} />
-          <RecapRow label="Enfant(s)" value={Array.isArray(childrenNames) ? childrenNames.join(', ') : undefined} />
-          <RecapRow label="Trajets / jour" value={`${tripsPerDay}`} />
-          <RecapRow label="Contact" value={`${firstName} ${lastName}`} />
-          <RecapRow label="Email" value={email} />
-          <RecapRow label="Téléphone" value={phone} />
-          <RecapRow label="Justificatifs joints" value={`${documents.length}`} />
+          <Text style={styles.recapTitle}>{t('screens.recapitulatifDuRendezVous')}</Text>
+          <RecapRow label={t('screens.reference2')} value={reference} />
+          <RecapRow label={t('screens.rendezVous')} value={t('screens.dateAtTime', { date: `${DAY_NAMES()[selectedDay.getDay()]} ${selectedDay.getDate()} ${MONTH_SHORT()[selectedDay.getMonth()]}`, time: selectedTime })} />
+          <RecapRow label={t('screens.ville')} value={city} />
+          <RecapRow label={t('screens.dureeSouhaitee')} value={durationLabel} />
+          <RecapRow label={t('screens.personnes')} value={`${numberOfPeople}`} />
+          <RecapRow label={t('screens.enfantS')} value={Array.isArray(childrenNames) ? childrenNames.join(', ') : undefined} />
+          <RecapRow label={t('screens.trajetsJour')} value={`${tripsPerDay}`} />
+          <RecapRow label={t('screens.contact')} value={`${firstName} ${lastName}`} />
+          <RecapRow label={t('screens.email')} value={email} />
+          <RecapRow label={t('screens.telephone')} value={phone} />
+          <RecapRow label={t('screens.justificatifsJoints')} value={`${documents.length}`} />
         </View>
 
         <View style={styles.reminderCard}>
-          <Text style={styles.reminderTitle}>⚠️ À apporter le jour du rendez-vous</Text>
-          <Text style={styles.reminderItem}>• Une pièce d'identité valide (vous-même)</Text>
-          <Text style={styles.reminderItem}>• Les originaux des justificatifs de l'enfant que vous avez joints</Text>
-          <Text style={styles.reminderItem}>• Arrivez 10 minutes avant votre créneau</Text>
+          <Text style={styles.reminderTitle}>{t('screens.aApporterLeJourDuRendez')}</Text>
+          <Text style={styles.reminderItem}>{t('screens.unePieceDIdentiteValideVous')}</Text>
+          <Text style={styles.reminderItem}>{t('screens.lesOriginauxDesJustificatifsDeL')}</Text>
+          <Text style={styles.reminderItem}>{t('screens.arrivez10MinutesAvantVotreCreneau')}</Text>
         </View>
 
         <Pressable style={styles.primaryBtn} onPress={() => navigation.popToTop()}>
-          <Text style={styles.primaryBtnText}>Retour à l'accueil</Text>
+          <Text style={styles.primaryBtnText}>{t('screens.retourALAccueil')}</Text>
         </Pressable>
       </ScrollView>
     );
@@ -137,44 +138,39 @@ export default function MwanaAppointmentScreen({ route, navigation }: any) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ padding: 24, paddingTop: 60, paddingBottom: 60 }}>
-      <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>‹ Retour</Text></Pressable>
+      <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>{t('screens.retour')}</Text></Pressable>
 
-      <Text style={typography.display}>Rendez-vous en agence</Text>
-      <Text style={styles.intro}>
-        Le service {title || 'Raha Mwana'} nécessite une inscription en personne. Joignez dès maintenant vos
-        justificatifs, puis présentez-vous en agence avec les originaux pour finaliser votre dossier.
-      </Text>
+      <Text style={typography.display}>{t('screens.rendezVousEnAgence')}</Text>
+      <Text style={styles.intro}>{t('screens.leService')}{' '}{title || 'Maya Mwana'}{' '}{t('screens.necessiteUneInscriptionEnPersonneJoignez')}</Text>
 
       <View style={styles.recapCard}>
-        <Text style={styles.recapTitle}>Votre demande</Text>
-        <RecapRow label="Durée souhaitée" value={durationLabel} />
-        <RecapRow label="Personnes" value={`${numberOfPeople}`} />
-        <RecapRow label="Enfant(s)" value={Array.isArray(childrenNames) ? childrenNames.join(', ') : undefined} />
-        <RecapRow label="Trajets / jour" value={`${tripsPerDay}`} />
-        <RecapRow label="Ville" value={city} />
+        <Text style={styles.recapTitle}>{t('screens.votreDemande')}</Text>
+        <RecapRow label={t('screens.dureeSouhaitee')} value={durationLabel} />
+        <RecapRow label={t('screens.personnes')} value={`${numberOfPeople}`} />
+        <RecapRow label={t('screens.enfantS')} value={Array.isArray(childrenNames) ? childrenNames.join(', ') : undefined} />
+        <RecapRow label={t('screens.trajetsJour')} value={`${tripsPerDay}`} />
+        <RecapRow label={t('screens.ville')} value={city} />
       </View>
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
-      <Text style={styles.sectionTitle}>Vos coordonnées</Text>
-      <Text style={styles.sectionHint}>Pour vous contacter et confirmer votre rendez-vous.</Text>
+      <Text style={styles.sectionTitle}>{t('screens.vosCoordonnees')}</Text>
+      <Text style={styles.sectionHint}>{t('screens.pourVousContacterEtConfirmerVotre')}</Text>
 
-      <Text style={styles.label}>Prénom</Text>
+      <Text style={styles.label}>{t('screens.prenom')}</Text>
       <TextInput style={styles.input} value={firstName} onChangeText={setFirstName} placeholder="Fatima" placeholderTextColor={colors.slate} />
 
-      <Text style={styles.label}>Nom</Text>
+      <Text style={styles.label}>{t('screens.nom')}</Text>
       <TextInput style={styles.input} value={lastName} onChangeText={setLastName} placeholder="Ali" placeholderTextColor={colors.slate} />
 
-      <Text style={styles.label}>Email</Text>
-      <TextInput style={styles.input} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" placeholder="vous@exemple.com" placeholderTextColor={colors.slate} />
+      <Text style={styles.label}>{t('screens.email')}</Text>
+      <TextInput style={styles.input} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" placeholder={t('screens.vousExempleCom')} placeholderTextColor={colors.slate} />
 
-      <Text style={styles.label}>Numéro de contact</Text>
-      <TextInput style={styles.input} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="+269 3XX XX XX" placeholderTextColor={colors.slate} />
+      <Text style={styles.label}>{t('screens.numeroDeContact')}</Text>
+      <PhoneInput value={phone} onChange={(v) => setPhone(v)} />
 
-      <Text style={styles.sectionTitle}>Justificatifs</Text>
-      <Text style={styles.sectionHint}>
-        Pièce d'identité de l'enfant, extrait de naissance ou carte scolaire. Vous pourrez en ajouter plusieurs.
-      </Text>
+      <Text style={styles.sectionTitle}>{t('screens.justificatifs')}</Text>
+      <Text style={styles.sectionHint}>{t('screens.pieceDIdentiteDeLEnfant')}</Text>
 
       <View style={styles.docsGrid}>
         {documents.map((doc, index) => (
@@ -185,20 +181,20 @@ export default function MwanaAppointmentScreen({ route, navigation }: any) {
         ))}
         <Pressable style={styles.docAddBtn} onPress={handleAddDocument}>
           <Text style={styles.docAddIcon}>+</Text>
-          <Text style={styles.docAddLabel}>Ajouter</Text>
+          <Text style={styles.docAddLabel}>{t('screens.ajouter2')}</Text>
         </Pressable>
       </View>
 
-      <Text style={styles.sectionTitle}>Choisissez un rendez-vous</Text>
-      <Text style={styles.sectionHint}>Jour et heure de passage en agence.</Text>
+      <Text style={styles.sectionTitle}>{t('screens.choisissezUnRendezVous')}</Text>
+      <Text style={styles.sectionHint}>{t('screens.jourEtHeureDePassageEn')}</Text>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         {nextDays.map((d) => {
           const active = selectedDay?.toDateString() === d.toDateString();
           return (
             <Pressable key={d.toISOString()} style={[styles.dayPill, active && styles.pillActive]} onPress={() => setSelectedDay(d)}>
-              <Text style={[styles.dayPillWeekday, active && styles.pillTextActive]}>{DAY_NAMES[d.getDay()]}</Text>
-              <Text style={[styles.dayPillDate, active && styles.pillTextActive]}>{d.getDate()} {MONTH_SHORT[d.getMonth()]}</Text>
+              <Text style={[styles.dayPillWeekday, active && styles.pillTextActive]}>{DAY_NAMES()[d.getDay()]}</Text>
+              <Text style={[styles.dayPillDate, active && styles.pillTextActive]}>{d.getDate()} {MONTH_SHORT()[d.getMonth()]}</Text>
             </Pressable>
           );
         })}
@@ -213,13 +209,13 @@ export default function MwanaAppointmentScreen({ route, navigation }: any) {
       </View>
 
       <View style={styles.reminderCard}>
-        <Text style={styles.reminderTitle}>⚠️ À apporter le jour du rendez-vous</Text>
-        <Text style={styles.reminderItem}>• Une pièce d'identité valide (vous-même)</Text>
-        <Text style={styles.reminderItem}>• Les originaux des justificatifs joints ci-dessus</Text>
+        <Text style={styles.reminderTitle}>{t('screens.aApporterLeJourDuRendez')}</Text>
+        <Text style={styles.reminderItem}>{t('screens.unePieceDIdentiteValideVous')}</Text>
+        <Text style={styles.reminderItem}>{t('screens.lesOriginauxDesJustificatifsJointsCi')}</Text>
       </View>
 
       <Pressable style={styles.primaryBtn} onPress={handleConfirm} disabled={loading}>
-        {loading ? <ActivityIndicator color={colors.white} /> : <Text style={styles.primaryBtnText}>Confirmer la demande de rendez-vous</Text>}
+        {loading ? <ActivityIndicator color={colors.white} /> : <Text style={styles.primaryBtnText}>{t('screens.confirmerLaDemandeDeRendezVous')}</Text>}
       </Pressable>
     </ScrollView>
   );

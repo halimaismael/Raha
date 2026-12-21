@@ -1,5 +1,8 @@
 const prisma = require('../config/db');
 const { nextIndependentDriverCode } = require('../utils/professionalCode.util');
+const { adminCountryFilter, canAdminCountry } = require('../middleware/auth');
+const { phoneLookupValues } = require('../utils/phone');
+const { parseAmount } = require('../utils/money');
 
 // ---- Validation par Raha (rendez-vous) ----
 
@@ -26,9 +29,10 @@ async function approve(driver) {
 // utiliser dans validateDriver ci-dessous.
 async function listPending(req, res, next) {
   try {
+    const countryId = adminCountryFilter(req);
     const drivers = await prisma.independentDriver.findMany({
-      where: { status: 'PENDING' },
-      select: { id: true, firstName: true, lastName: true, phone: true, zones: true, createdAt: true },
+      where: { status: 'PENDING', ...(countryId ? { countryId } : {}) },
+      select: { id: true, firstName: true, lastName: true, phone: true, zones: true, countryId: true, licenseNumber: true, createdAt: true },
       orderBy: { createdAt: 'desc' },
     });
     res.json(drivers);
@@ -38,9 +42,9 @@ async function listPending(req, res, next) {
 async function validateDriver(req, res, next) {
   try {
     const driver = await prisma.independentDriver.findUnique({ where: { id: req.params.id } });
-    if (!driver) return res.status(404).json({ message: "Chauffeur introuvable" });
+    if (!driver || !canAdminCountry(req.auth, driver.countryId)) return res.status(404).json({ message: "Chauffeur introuvable" });
     const safe = await approve(driver);
-    res.json({ message: `Chauffeur validé. Son identifiant professionnel Raha est ${safe.professionalCode}.`, driver: safe });
+    res.json({ message: `Chauffeur validé. Son identifiant professionnel Maya est ${safe.professionalCode}.`, driver: safe });
   } catch (err) { next(err); }
 }
 
@@ -52,7 +56,7 @@ async function validateDriver(req, res, next) {
 async function rejectDriver(req, res, next) {
   try {
     const driver = await prisma.independentDriver.findUnique({ where: { id: req.params.id } });
-    if (!driver) return res.status(404).json({ message: "Chauffeur introuvable" });
+    if (!driver || !canAdminCountry(req.auth, driver.countryId)) return res.status(404).json({ message: "Chauffeur introuvable" });
     if (driver.status !== 'PENDING') {
       return res.status(400).json({ message: "Seul un dossier en attente peut être refusé (utilisez la suspension pour un chauffeur déjà validé)." });
     }
@@ -68,10 +72,12 @@ async function validateDriverByPhone(req, res, next) {
   try {
     const { phone } = req.body;
     if (!phone) return res.status(400).json({ message: "phone requis" });
-    const driver = await prisma.independentDriver.findUnique({ where: { phone } });
-    if (!driver) return res.status(404).json({ message: "Aucun chauffeur avec ce numéro" });
+    const driver = await prisma.independentDriver.findFirst({
+      where: { phone: { in: phoneLookupValues(phone, adminCountryFilter(req) || req.countryId) } },
+    });
+    if (!driver || !canAdminCountry(req.auth, driver.countryId)) return res.status(404).json({ message: "Aucun chauffeur avec ce numéro" });
     const safe = await approve(driver);
-    res.json({ message: `Chauffeur validé. Son identifiant professionnel Raha est ${safe.professionalCode}.`, driver: safe });
+    res.json({ message: `Chauffeur validé. Son identifiant professionnel Maya est ${safe.professionalCode}.`, driver: safe });
   } catch (err) { next(err); }
 }
 
@@ -82,7 +88,7 @@ async function getMe(req, res, next) {
   try {
     const driver = await prisma.independentDriver.findUnique({
       where: { id: req.auth.id },
-      include: { vehicles: true, pricingRules: true },
+      include: { vehicles: true, pricingRules: true, country: true },
     });
     if (!driver) return res.status(404).json({ message: "Profil introuvable" });
     const { passwordHash, ...safe } = driver;
@@ -133,6 +139,7 @@ async function listIndependentDrivers(req, res, next) {
     const drivers = await prisma.independentDriver.findMany({
       where: {
         status: 'APPROVED',
+        countryId: req.countryId,
         ...(city ? { zones: { has: city } } : {}),
       },
       select: {
@@ -167,8 +174,13 @@ async function createPricing(req, res, next) {
     if (!validKinds.includes(kind) || typeof amount !== 'number') {
       return res.status(400).json({ message: "kind et amount (nombre) requis" });
     }
+    // Tarif exprimé dans la devise du pays du chauffeur (unité mineure)
+    const me = await prisma.independentDriver.findUnique({ where: { id: req.auth.id }, include: { country: true } });
     const rule = await prisma.driverPricing.create({
-      data: { independentDriverId: req.auth.id, kind, amount, label: label || null },
+      data: {
+        independentDriverId: req.auth.id, kind, amount: parseAmount(amount), label: label || null,
+        currency: me?.country?.currency || 'KMF',
+      },
     });
     res.status(201).json(rule);
   } catch (err) { next(err); }
@@ -184,7 +196,7 @@ async function updatePricing(req, res, next) {
     const { kind, amount, label } = req.body;
     const updated = await prisma.driverPricing.update({
       where: { id: req.params.id },
-      data: { kind, amount, label },
+      data: { kind, amount: amount === undefined ? undefined : parseAmount(amount), label },
     });
     res.json(updated);
   } catch (err) { next(err); }

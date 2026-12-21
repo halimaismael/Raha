@@ -1,7 +1,16 @@
 // ============================================================
 // Raha — Schéma de base de données
 // Plateforme de mise en relation usagers / chauffeurs indépendants / agences
-// pour la Grande Comore
+// Multi-pays : le pays (Country) est l'élément central auquel se rattachent
+// usagers, agences, chauffeurs, véhicules, trajets et réservations.
+//
+// MONTANTS : tous les prix sont des ENTIERS exprimés dans l'unité mineure de
+// la devise (centimes pour l'euro, francs pour le KMF qui n'a pas de
+// centimes) — voir Country.currencyDecimals. Chaque montant est accompagné
+// de son code devise ISO 4217 (`currency`).
+//
+// DATES : toutes les dates sont stockées en UTC ; l'affichage se fait dans
+// le fuseau du pays (Country.timezone).
 // ============================================================
 
 generator client {
@@ -35,9 +44,9 @@ enum AgencyStatus {
 }
 
 enum AccountType {
-  AGENCE       // société de transport (bus, flotte de taxis, camions...)
-  PARTICULIER  // ancien type "propriétaire individuel" — conservé pour compatibilité,
-               // remplacé pour les nouvelles inscriptions par IndependentDriver
+  AGENCE // société de transport (bus, flotte de taxis, camions...)
+  PARTICULIER // ancien type "propriétaire individuel" — conservé pour compatibilité,
+  // remplacé pour les nouvelles inscriptions par IndependentDriver
 }
 
 enum AgencyAdminRole {
@@ -64,17 +73,17 @@ enum BookingType {
 // Cycle de vie complet d'une réservation — chaque changement de statut est
 // enregistré et diffusé en temps réel à l'usager ET au professionnel concerné.
 enum BookingStatus {
-  PENDING          // en attente de réponse du professionnel
-  ACCEPTED         // le professionnel a accepté (avant confirmation définitive)
-  CONFIRMED        // réservation confirmée par Raha
-  DRIVER_ASSIGNED  // un chauffeur précis a été attribué (côté agence)
-  DRIVER_ARRIVING  // le chauffeur est en route vers le point de rendez-vous
-  DRIVER_ARRIVED   // le chauffeur est arrivé au point de rendez-vous
-  TRIP_STARTED     // le trajet a commencé
-  COMPLETED        // trajet terminé
-  REJECTED         // refusée par le professionnel
-  CANCELLED        // annulée par l'usager ou le professionnel
-  EXPIRED          // non traitée à temps par le professionnel
+  PENDING // en attente de réponse du professionnel
+  ACCEPTED // le professionnel a accepté (avant confirmation définitive)
+  CONFIRMED // réservation confirmée par Raha
+  DRIVER_ASSIGNED // un chauffeur précis a été attribué (côté agence)
+  DRIVER_ARRIVING // le chauffeur est en route vers le point de rendez-vous
+  DRIVER_ARRIVED // le chauffeur est arrivé au point de rendez-vous
+  TRIP_STARTED // le trajet a commencé
+  COMPLETED // trajet terminé
+  REJECTED // refusée par le professionnel
+  CANCELLED // annulée par l'usager ou le professionnel
+  EXPIRED // non traitée à temps par le professionnel
 }
 
 enum PaymentMethod {
@@ -123,10 +132,162 @@ enum MwanaDuration {
 // Cycle de vie d'une demande Raha Mwana — finalisée uniquement lors du
 // rendez-vous physique en agence (vérification des justificatifs d'identité).
 enum MwanaRequestStatus {
-  PENDING    // formulaire + rendez-vous envoyés, en attente du passage en agence
-  CONFIRMED  // dossier validé en agence, chauffeur affecté
+  PENDING // formulaire + rendez-vous envoyés, en attente du passage en agence
+  CONFIRMED // dossier validé en agence, chauffeur affecté
   CANCELLED
   COMPLETED
+}
+
+// Catégorie d'un service du catalogue : les services génériques (course,
+// taxi, location, livraison, transfert aéroport) sont ouverts dans tous les
+// pays ; les services spécialisés (Raha Mwana, Noces, VoyaGO...) sont activés
+// pays par pays (aujourd'hui : Comores uniquement).
+enum ServiceCategory {
+  GENERIC
+  SPECIALIZED
+}
+
+// Portée d'un compte super-admin : GLOBAL voit et gère tous les pays,
+// COUNTRY est limité à un seul pays (SuperAdmin.countryId).
+enum SuperAdminScope {
+  GLOBAL
+  COUNTRY
+}
+
+// ------------------ PAYS, VILLES & SERVICES ------------------
+
+// Un pays où Raha opère. L'identifiant EST le code ISO 3166-1 alpha-2
+// (ex : "KM" pour les Comores), ce qui rend les clés étrangères lisibles.
+model Country {
+  id               String   @id // ISO 3166-1 alpha-2, ex: "KM"
+  iso3             String   @unique // ISO 3166-1 alpha-3, ex: "COM"
+  name             String // nom en français
+  nameEn           String
+  flag             String // emoji drapeau
+  currency         String // ISO 4217, ex: "KMF"
+  currencyDecimals Int // nombre de décimales de la devise (KMF = 0, EUR = 2, LYD = 3)
+  dialCode         String // indicatif téléphonique, ex: "+269"
+  timezone         String // fuseau IANA, ex: "Indian/Comoro"
+  defaultLocale    String // langue de l'app par défaut : fr | en | ar | es | pt | it | de
+  languages        String[] // langues parlées (codes ISO 639-1)
+  active           Boolean  @default(true)
+
+  // Centre de la carte (ville principale) et zoom par défaut
+  mapCenterLat      Float
+  mapCenterLng      Float
+  mapLatitudeDelta  Float @default(0.3)
+  mapLongitudeDelta Float @default(0.3)
+
+  // Vitesse moyenne utilisée pour l'ETA (peut être affinée par ville)
+  averageSpeedKmh Float @default(30)
+
+  // Paiement : codes des fournisseurs mobile money / carte, par ordre de préférence
+  // (voir src/services/payment/providers.js)
+  paymentProviders    String[] @default([])
+  // SMS : code du fournisseur (voir src/services/sms/providers.js) et coût unitaire estimé
+  smsProvider         String   @default("LOG")
+  smsUnitCostUsdCents Int?
+
+  // Documents exigés des chauffeurs / véhicules dans ce pays :
+  // [{ "key": "DRIVING_LICENSE", "label": "Permis de conduire", "required": true }, ...]
+  driverDocuments Json @default("[]")
+
+  // Site météo officiel (optionnel)
+  weatherUrl String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  cities             City[]
+  services           ServiceCountry[]
+  users              User[]
+  agencies           Agency[]
+  independentDrivers IndependentDriver[]
+  vehicles           Vehicle[]
+  trips              Trip[]
+  bookings           Booking[]
+  mwanaRequests      MwanaRequest[]
+  superAdmins        SuperAdmin[]
+  smsLogs            SmsLog[]
+  // Courses à la demande (type Uber/Bolt)
+  rides              Ride[]
+  fareRules          FareRule[]
+  rideSettings       RideSettings?
+  promoCodes         PromoCode[]
+  sosAlerts          SosAlert[]
+
+  @@map("countries")
+}
+
+// Ville / zone d'un pays : centre et limites de la carte, vitesse moyenne locale.
+model City {
+  id              String  @id @default(uuid())
+  countryId       String
+  country         Country @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  name            String
+  lat             Float
+  lng             Float
+  // Limites (bounding box) de la zone desservie — optionnelles
+  minLat          Float?
+  maxLat          Float?
+  minLng          Float?
+  maxLng          Float?
+  // Vitesse moyenne propre à la ville (prioritaire sur celle du pays)
+  averageSpeedKmh Float?
+  isCapital       Boolean @default(false)
+  active          Boolean @default(true)
+  sortOrder       Int     @default(0)
+
+  agencies  Agency[]
+  fareRules FareRule[]
+
+  @@unique([countryId, name])
+  @@map("cities")
+}
+
+// Catalogue des services (écran d'accueil / "Mes services" de l'app). Les
+// textes et images restent côté app (traduits) ; le backend décide QUELS
+// services sont proposés dans QUEL pays.
+model Service {
+  id        String          @id // clé stable, ex: "MWANA", "TAXI"
+  name      String
+  category  ServiceCategory
+  // Action déclenchée dans l'app : BUS (recherche trajet), VOITURE, CAMION, MAP
+  uiType    String
+  purpose   String?
+  sortOrder Int             @default(0)
+  active    Boolean         @default(true)
+
+  countries ServiceCountry[]
+
+  @@map("services")
+}
+
+model ServiceCountry {
+  serviceId String
+  service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  countryId String
+  country   Country @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  active    Boolean @default(true)
+
+  @@id([serviceId, countryId])
+  @@map("service_countries")
+}
+
+// Journal des SMS envoyés (suivi des coûts par pays et par fournisseur)
+model SmsLog {
+  id           String   @id @default(uuid())
+  countryId    String?
+  country      Country? @relation(fields: [countryId], references: [id])
+  to           String
+  provider     String
+  sent         Boolean
+  error        String?
+  costUsdCents Int?
+  createdAt    DateTime @default(now())
+
+  @@index([countryId, createdAt])
+  @@map("sms_logs")
 }
 
 // ------------------ USAGERS (App mobile) ------------------
@@ -135,10 +296,14 @@ model User {
   id           String   @id @default(uuid())
   firstName    String
   lastName     String
-  phone        String   @unique
+  phone        String   @unique // format international E.164, ex: +2693212345
   email        String?  @unique
   passwordHash String
   avatarUrl    String?
+  // Pays de l'usager (modifiable dans le profil). Défaut "KM" : les comptes
+  // et anciennes versions de l'app existants restent rattachés aux Comores.
+  countryId    String   @default("KM")
+  country      Country  @relation(fields: [countryId], references: [id])
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -146,6 +311,12 @@ model User {
   reviews       Review[]
   notifications Notification[]
   mwanaRequests MwanaRequest[]
+
+  // Courses à la demande : note moyenne du passager (donnée par les chauffeurs)
+  ratingAvg   Float             @default(5.0)
+  ratingCount Int               @default(0)
+  rides       Ride[]
+  promoUses   PromoRedemption[]
 
   @@map("users")
 }
@@ -160,7 +331,11 @@ model Agency {
   logoUrl          String?
   phone            String
   email            String?
-  city             String
+  countryId        String       @default("KM")
+  country          Country      @relation(fields: [countryId], references: [id])
+  cityId           String?
+  cityRef          City?        @relation(fields: [cityId], references: [id])
+  city             String // nom de la ville (conservé pour l'affichage et la compatibilité)
   address          String?
   type             AccountType  @default(AGENCE)
   status           AgencyStatus @default(PENDING)
@@ -200,11 +375,15 @@ model AgencyAdmin {
 
 // Super-admin de la plateforme (valide les agences, supervise tout)
 model SuperAdmin {
-  id           String   @id @default(uuid())
+  id           String          @id @default(uuid())
   name         String
-  email        String   @unique
+  email        String          @unique
   passwordHash String
-  createdAt    DateTime @default(now())
+  // GLOBAL : toute la plateforme. COUNTRY : admin d'un seul pays (countryId).
+  scope        SuperAdminScope @default(GLOBAL)
+  countryId    String?
+  country      Country?        @relation(fields: [countryId], references: [id])
+  createdAt    DateTime        @default(now())
 
   @@map("super_admins")
 }
@@ -220,13 +399,15 @@ model IndependentDriver {
   professionalCode String?      @unique // ex: RAHA-CH-000124 — attribué par Raha après validation
   firstName        String
   lastName         String
-  phone            String       @unique
+  phone            String       @unique // E.164
   email            String?      @unique
   passwordHash     String
+  countryId        String       @default("KM")
+  country          Country      @relation(fields: [countryId], references: [id])
   photoUrl         String?
   bio              String?
-  zones            String[]     // zones/villes d'activité (ex: ["Moroni", "Mitsamiouli"])
-  services         String[]     // services proposés (ex: ["Transfert aéroport", "Voyage"])
+  zones            String[] // zones/villes d'activité (ex: ["Moroni", "Mitsamiouli"])
+  services         String[] // services proposés (ex: ["Transfert aéroport", "Voyage"])
   licenseNumber    String?
   // PENDING à l'inscription : le chauffeur peut déjà se connecter, mais son
   // profil/ses véhicules ne sont visibles des usagers, et son identifiant
@@ -242,20 +423,26 @@ model IndependentDriver {
   bookings      Booking[]            @relation("IndependentDriverBookings")
   notifications Notification[]
 
+  // Courses à la demande : note moyenne donnée par les passagers
+  ratingAvg   Float  @default(5.0)
+  ratingCount Int    @default(0)
+  rides       Ride[]
+
   @@map("independent_drivers")
 }
 
 // Tarifs personnalisés qu'un chauffeur indépendant configure lui-même.
 // (Pour une agence, le prix vient uniquement de Vehicle.basePrice / pricePerKm.)
 model DriverPricing {
-  id                   String            @id @default(uuid())
-  independentDriverId  String
-  independentDriver    IndependentDriver @relation(fields: [independentDriverId], references: [id], onDelete: Cascade)
-  kind                 PricingKind
-  label                String?           // libellé libre, utile surtout pour CUSTOM (ex: "Tarif mariage")
-  amount               Float
-  createdAt            DateTime          @default(now())
-  updatedAt            DateTime          @updatedAt
+  id                  String            @id @default(uuid())
+  independentDriverId String
+  independentDriver   IndependentDriver @relation(fields: [independentDriverId], references: [id], onDelete: Cascade)
+  kind                PricingKind
+  label               String? // libellé libre, utile surtout pour CUSTOM (ex: "Tarif mariage")
+  amount              Int // unité mineure de la devise
+  currency            String            @default("KMF")
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
 
   @@map("driver_pricing")
 }
@@ -264,17 +451,17 @@ model DriverPricing {
 // chauffeurs d'agence. Une réservation CONFIRMED bloque automatiquement
 // la période correspondante (voir booking.controller.js).
 model DriverAvailability {
-  id                  String              @id @default(uuid())
+  id                  String             @id @default(uuid())
   driverId            String?
-  driver              Driver?             @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  driver              Driver?            @relation(fields: [driverId], references: [id], onDelete: Cascade)
   independentDriverId String?
-  independentDriver   IndependentDriver?  @relation(fields: [independentDriverId], references: [id], onDelete: Cascade)
-  date                DateTime            @db.Date
-  status              AvailabilityStatus  @default(AVAILABLE)
-  startTime           String?             // "08:00"
-  endTime             String?             // "18:00"
-  createdAt           DateTime            @default(now())
-  updatedAt           DateTime            @updatedAt
+  independentDriver   IndependentDriver? @relation(fields: [independentDriverId], references: [id], onDelete: Cascade)
+  date                DateTime           @db.Date
+  status              AvailabilityStatus @default(AVAILABLE)
+  startTime           String? // "08:00"
+  endTime             String? // "18:00"
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
 
   @@unique([driverId, date])
   @@unique([independentDriverId, date])
@@ -284,36 +471,41 @@ model DriverAvailability {
 // ------------------ VÉHICULES & CHAUFFEURS D'AGENCE ------------------
 
 model Vehicle {
-  id                   String             @id @default(uuid())
+  id                  String             @id @default(uuid())
   // Un véhicule appartient SOIT à une agence, SOIT à un chauffeur indépendant (jamais les deux).
-  agencyId             String?
-  agency               Agency?            @relation(fields: [agencyId], references: [id], onDelete: Cascade)
-  independentDriverId  String?
-  independentDriver    IndependentDriver? @relation(fields: [independentDriverId], references: [id], onDelete: Cascade)
+  agencyId            String?
+  agency              Agency?            @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  independentDriverId String?
+  independentDriver   IndependentDriver? @relation(fields: [independentDriverId], references: [id], onDelete: Cascade)
+  // Pays du propriétaire (recopié à la création pour filtrer vite)
+  countryId           String             @default("KM")
+  country             Country            @relation(fields: [countryId], references: [id])
 
-  type          VehicleType
-  brand         String
-  model         String
-  plateNumber   String        @unique
-  seatCapacity  Int
-  photoUrl      String?
-  features      String[]
-  transmission  String? // "MANUELLE" | "AUTOMATIQUE"
-  year          Int?
-  basePrice     Float
-  pricePerKm    Float?
-  description   String?
-  status        VehicleStatus @default(ACTIVE)
-  currentLat    Float?
-  currentLng    Float?
+  type              VehicleType
+  brand             String
+  model             String
+  plateNumber       String        @unique
+  seatCapacity      Int
+  photoUrl          String?
+  features          String[]
+  transmission      String? // "MANUELLE" | "AUTOMATIQUE"
+  year              Int?
+  basePrice         Int // unité mineure de la devise
+  pricePerKm        Int?
+  currency          String        @default("KMF")
+  description       String?
+  status            VehicleStatus @default(ACTIVE)
+  currentLat        Float?
+  currentLng        Float?
   locationUpdatedAt DateTime?
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
 
-  drivers  Driver[]
-  trips    Trip[]
-  bookings Booking[]
+  drivers       Driver[]
+  trips         Trip[]
+  bookings      Booking[]
   rentalPeriods VehicleRentalPeriod[]
+  rides         Ride[]
 
   @@map("vehicles")
 }
@@ -354,10 +546,11 @@ model Driver {
   professionalCode String   @unique // ex: RAHA-PA-000125 — attribué par Raha dès la création par l'agence (l'agence se retrouve via la relation)
   name             String
   phone            String   @unique
-  passwordHash     String?  // null tant que le chauffeur n'a pas encore activé son compte de connexion
+  passwordHash     String? // null tant que le chauffeur n'a pas encore activé son compte de connexion
   licenseNumber    String
   photoUrl         String?
   rating           Float    @default(5.0)
+  ratingCount      Int      @default(0)
   active           Boolean  @default(true)
   createdAt        DateTime @default(now())
 
@@ -365,6 +558,7 @@ model Driver {
   bookings      Booking[]            @relation("AgencyDriverBookings")
   availability  DriverAvailability[]
   notifications Notification[]
+  rides         Ride[]
 
   @@map("drivers")
 }
@@ -372,33 +566,36 @@ model Driver {
 // ------------------ TRAJETS PROGRAMMÉS (agences) ------------------
 
 model Trip {
-  id                String     @id @default(uuid())
-  agencyId          String
-  agency            Agency     @relation(fields: [agencyId], references: [id], onDelete: Cascade)
-  vehicleId         String
-  vehicle           Vehicle    @relation(fields: [vehicleId], references: [id])
-  driverId          String?
-  driver            Driver?    @relation(fields: [driverId], references: [id])
+  id        String  @id @default(uuid())
+  agencyId  String
+  agency    Agency  @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  vehicleId String
+  vehicle   Vehicle @relation(fields: [vehicleId], references: [id])
+  driverId  String?
+  driver    Driver? @relation(fields: [driverId], references: [id])
+  countryId String  @default("KM")
+  country   Country @relation(fields: [countryId], references: [id])
 
-  originName        String
-  originLat         Float
-  originLng         Float
-  destinationName   String
-  destinationLat    Float
-  destinationLng    Float
+  originName      String
+  originLat       Float
+  originLng       Float
+  destinationName String
+  destinationLat  Float
+  destinationLng  Float
 
-  departureTime     DateTime
-  estimatedArrival  DateTime?
-  distanceKm        Float?
-  pricePerSeat      Float
-  totalSeats        Int
-  bookedSeats       Int        @default(0)
-  status            TripStatus @default(SCHEDULED)
-  createdAt         DateTime   @default(now())
-  updatedAt         DateTime   @updatedAt
+  departureTime    DateTime
+  estimatedArrival DateTime?
+  distanceKm       Float?
+  pricePerSeat     Int // unité mineure de la devise
+  currency         String     @default("KMF")
+  totalSeats       Int
+  bookedSeats      Int        @default(0)
+  status           TripStatus @default(SCHEDULED)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
 
-  bookings       Booking[]
-  locationPings  LocationPing[]
+  bookings      Booking[]
+  locationPings LocationPing[]
 
   @@map("trips")
 }
@@ -409,44 +606,47 @@ model Trip {
 // temps réel à l'usager et au professionnel concerné (voir booking.controller.js).
 
 model Booking {
-  id              String         @id @default(uuid())
-  reference       String         @unique // ex: RAHA-BK-00045821
+  id        String @id @default(uuid())
+  reference String @unique // ex: RAHA-BK-00045821
 
-  userId          String
-  user            User           @relation(fields: [userId], references: [id])
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  countryId String  @default("KM")
+  country   Country @relation(fields: [countryId], references: [id])
 
   // Booking d'agence : agencyId + vehicleId (+ driverId une fois attribué)
-  agencyId        String?
-  agency          Agency?        @relation(fields: [agencyId], references: [id])
-  driverId        String?
-  driver          Driver?        @relation("AgencyDriverBookings", fields: [driverId], references: [id])
+  agencyId String?
+  agency   Agency? @relation(fields: [agencyId], references: [id])
+  driverId String?
+  driver   Driver? @relation("AgencyDriverBookings", fields: [driverId], references: [id])
 
   // Booking chauffeur indépendant : independentDriverId + vehicleId
   independentDriverId String?
   independentDriver   IndependentDriver? @relation("IndependentDriverBookings", fields: [independentDriverId], references: [id])
 
-  vehicleId       String
-  vehicle         Vehicle        @relation(fields: [vehicleId], references: [id])
-  tripId          String?
-  trip            Trip?          @relation(fields: [tripId], references: [id])
+  vehicleId String
+  vehicle   Vehicle @relation(fields: [vehicleId], references: [id])
+  tripId    String?
+  trip      Trip?   @relation(fields: [tripId], references: [id])
 
-  bookingType     BookingType
-  scheduledDate   DateTime       // début du trajet / de la mise à disposition
-  scheduledEndDate DateTime?     // fin estimée — sert à détecter les chevauchements (double réservation)
-  seatNumber      Int?
-  seatPreference  SeatPreference @default(PEU_IMPORTE)
-  passengersCount Int            @default(1)
+  bookingType      BookingType
+  scheduledDate    DateTime // début du trajet / de la mise à disposition
+  scheduledEndDate DateTime? // fin estimée — sert à détecter les chevauchements (double réservation)
+  seatNumber       Int?
+  seatPreference   SeatPreference @default(PEU_IMPORTE)
+  passengersCount  Int            @default(1)
 
-  pickupName      String?
-  pickupLat       Float?
-  pickupLng       Float?
-  pickupNote      String?        // précision textuelle du point de rendez-vous
-  dropoffName     String?
-  dropoffLat      Float?
-  dropoffLng      Float?
+  pickupName  String?
+  pickupLat   Float?
+  pickupLng   Float?
+  pickupNote  String? // précision textuelle du point de rendez-vous
+  dropoffName String?
+  dropoffLat  Float?
+  dropoffLng  Float?
 
-  purpose         String?
-  notes           String?
+  purpose String?
+  notes   String?
 
   // Message obligatoire envoyé par l'usager au professionnel une fois la
   // réservation acceptée (ex : détails d'un mariage) — voir POST
@@ -456,22 +656,24 @@ model Booking {
 
   // Location de voiture (bookingType = CAR_RENTAL) : la période dont ces
   // jours sont décomptés — voir VehicleRentalPeriod.bookedDays.
-  rentalPeriodId  String?
-  rentalPeriod    VehicleRentalPeriod? @relation(fields: [rentalPeriodId], references: [id])
+  rentalPeriodId String?
+  rentalPeriod   VehicleRentalPeriod? @relation(fields: [rentalPeriodId], references: [id])
 
-  totalPrice      Float
-  paymentMethod   PaymentMethod
-  paymentStatus   PaymentStatus  @default(PENDING)
-  status          BookingStatus  @default(PENDING)
-  statusHistory   BookingStatusEvent[]
+  totalPrice    Int // unité mineure de la devise
+  currency      String               @default("KMF")
+  paymentMethod PaymentMethod
+  paymentStatus PaymentStatus        @default(PENDING)
+  status        BookingStatus        @default(PENDING)
+  statusHistory BookingStatusEvent[]
 
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   payment       Payment?
   review        Review?
   notifications Notification[]
 
+  @@index([countryId, createdAt])
   @@index([vehicleId, scheduledDate, scheduledEndDate])
   @@index([driverId, scheduledDate, scheduledEndDate])
   @@index([independentDriverId, scheduledDate, scheduledEndDate])
@@ -498,11 +700,14 @@ model BookingStatusEvent {
 // d'identité de l'adulte et de l'enfant) pour que Raha valide le dossier —
 // voir MwanaRequestStatus. Ce n'est donc pas une Booking classique.
 model MwanaRequest {
-  id        String   @id @default(uuid())
-  reference String   @unique // ex: RAHA-MW-00000012
+  id        String @id @default(uuid())
+  reference String @unique // ex: RAHA-MW-00000012
 
   userId String
   user   User   @relation(fields: [userId], references: [id])
+
+  countryId String  @default("KM")
+  country   Country @relation(fields: [countryId], references: [id])
 
   duration       MwanaDuration
   numberOfPeople Int
@@ -539,16 +744,18 @@ model MwanaRequest {
 }
 
 model Payment {
-  id              String        @id @default(uuid())
-  bookingId       String        @unique
-  booking         Booking       @relation(fields: [bookingId], references: [id])
-  amount          Float
-  method          PaymentMethod
-  provider        String?
-  transactionRef  String?
-  status          PaymentStatus @default(PENDING)
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  id             String        @id @default(uuid())
+  bookingId      String        @unique
+  booking        Booking       @relation(fields: [bookingId], references: [id])
+  amount         Int // unité mineure de la devise
+  currency       String        @default("KMF")
+  method         PaymentMethod
+  provider       String? // code fournisseur, ex: "MVOLA", "ORANGE_MONEY"
+  phoneNumber    String? // numéro mobile money débité (E.164)
+  transactionRef String?
+  status         PaymentStatus @default(PENDING)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 
   @@map("payments")
 }
@@ -590,7 +797,7 @@ model Review {
 // (usager, admin agence, chauffeur d'agence, chauffeur indépendant) —
 // une seule des colonnes de destinataire est renseignée par ligne.
 model Notification {
-  id                  String   @id @default(uuid())
+  id String @id @default(uuid())
 
   userId              String?
   user                User?              @relation(fields: [userId], references: [id])
@@ -614,4 +821,326 @@ model Notification {
   @@index([driverId, read])
   @@index([independentDriverId, read])
   @@map("notifications")
+}
+
+// ============================================================
+// COURSES À LA DEMANDE (type Uber / Bolt)
+// ------------------------------------------------------------
+// Chantier distinct de la réservation via agences (Booking), qui reste
+// inchangée. Ici le passager demande une course immédiate : le prix est
+// calculé et affiché AVANT la commande (base + distance + durée, majoration
+// en cas de forte demande, code promo), puis le système propose
+// automatiquement la course au chauffeur disponible le plus proche ; s'il
+// refuse ou ne répond pas dans le délai, elle passe au suivant
+// (voir src/services/ride/dispatch.service.js).
+// ============================================================
+
+enum RideStatus {
+  SEARCHING // recherche d'un chauffeur en cours
+  DRIVER_ASSIGNED // un chauffeur a accepté et vient chercher le passager
+  DRIVER_ARRIVED // le chauffeur est au point de prise en charge
+  IN_PROGRESS // course en cours
+  COMPLETED
+  CANCELLED
+  NO_DRIVER // aucun chauffeur trouvé dans le délai
+}
+
+enum RideOfferStatus {
+  PENDING // envoyée au chauffeur, en attente de sa réponse
+  ACCEPTED
+  DECLINED
+  EXPIRED // pas de réponse dans le délai
+  CANCELLED // la course a été annulée / attribuée entre-temps
+}
+
+enum RideActor {
+  PASSENGER
+  DRIVER
+  SYSTEM
+}
+
+enum PromoDiscountType {
+  PERCENT // value = pourcentage (1-100)
+  FIXED // value = montant en unité mineure de la devise
+}
+
+enum SosStatus {
+  OPEN
+  ACKNOWLEDGED // pris en charge par l'équipe Raha
+  RESOLVED
+}
+
+// Grille tarifaire d'un type de véhicule, pour un pays (cityId NULL) ou une
+// ville précise (prioritaire). Sans grille en base, des valeurs par défaut
+// sont utilisées (src/config/fares.data.js). Montants en unité mineure.
+model FareRule {
+  id          String      @id @default(uuid())
+  countryId   String
+  country     Country     @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  cityId      String?
+  city        City?       @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  vehicleType VehicleType
+  currency    String
+
+  baseFare                Int // prise en charge
+  perKm                   Int // prix du kilomètre
+  perMinute               Int // prix de la minute
+  minimumFare             Int // prix minimum d'une course
+  bookingFee              Int @default(0) // frais de service Raha
+  cancellationFee         Int @default(0) // frais si le passager annule tard
+  freeCancellationMinutes Int @default(2) // annulation gratuite pendant N min après l'acceptation
+  roundingUnit            Int @default(1) // arrondi du prix final (ex : 50 KMF)
+
+  // Majoration en cas de forte demande (x100 : 150 = x1,5)
+  surgeEnabled    Boolean @default(true)
+  maxSurgeX100    Int     @default(200)
+  manualSurgeX100 Int? // majoration forcée par l'équipe Raha (événement, pluie...)
+
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([countryId, cityId, vehicleType])
+  @@map("fare_rules")
+}
+
+// Réglages de l'attribution automatique, par pays.
+model RideSettings {
+  countryId         String   @id
+  country           Country  @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  enabled           Boolean  @default(true) // courses à la demande ouvertes dans ce pays
+  offerTimeoutSec   Int      @default(20) // délai laissé au chauffeur pour accepter
+  searchRadiusKm    Float    @default(5) // rayon de recherche initial
+  maxSearchRadiusKm Float    @default(15) // rayon maximum
+  maxOffers         Int      @default(10) // nombre de chauffeurs sollicités au maximum
+  searchTimeoutSec  Int      @default(180) // durée maximale de recherche
+  locationStaleSec  Int      @default(120) // position chauffeur considérée périmée après N s
+  commissionPercent Int      @default(15) // commission Raha (affichée dans les gains chauffeur)
+  emergencyNumber   String? // numéro d'urgence local affiché avec le bouton SOS
+  updatedAt         DateTime @updatedAt
+
+  @@map("ride_settings")
+}
+
+// Présence en ligne d'un chauffeur (indépendant OU d'agence) et sa dernière
+// position GPS. Une seule ligne par chauffeur.
+model DriverPresence {
+  id                  String       @id @default(uuid())
+  independentDriverId String?      @unique
+  driverId            String?      @unique
+  countryId           String
+  vehicleId           String?
+  vehicleType         VehicleType?
+  online              Boolean      @default(false)
+  onlineSince         DateTime?
+  lat                 Float?
+  lng                 Float?
+  heading             Float?
+  speedKmh            Float?
+  locationUpdatedAt   DateTime?
+  currentRideId       String? // course en cours (le chauffeur ne reçoit pas d'autre offre)
+  updatedAt           DateTime     @updatedAt
+
+  @@index([countryId, online])
+  @@map("driver_presence")
+}
+
+model Ride {
+  id        String @id @default(uuid())
+  reference String @unique // ex: RAHA-RD-00001234
+
+  userId    String
+  user      User    @relation(fields: [userId], references: [id])
+  countryId String
+  country   Country @relation(fields: [countryId], references: [id])
+  cityName  String?
+
+  vehicleType VehicleType
+  status      RideStatus  @default(SEARCHING)
+
+  pickupName  String?
+  pickupLat   Float
+  pickupLng   Float
+  pickupNote  String?
+  dropoffName String?
+  dropoffLat  Float
+  dropoffLng  Float
+
+  // Estimation affichée avant la commande (prix ferme)
+  distanceKm      Float
+  durationMin     Int
+  currency        String
+  baseFare        Int
+  distanceFare    Int
+  timeFare        Int
+  bookingFee      Int    @default(0)
+  surgeX100       Int    @default(100)
+  subtotal        Int // avant code promo
+  discount        Int    @default(0)
+  totalPrice      Int // prix annoncé au passager
+  finalPrice      Int? // prix réellement payé (course terminée)
+  cancellationFee Int?
+
+  promoCodeId String?
+  promoCode   PromoCode? @relation(fields: [promoCodeId], references: [id])
+
+  paymentMethod PaymentMethod @default(CASH_ON_BOARD)
+  paymentStatus PaymentStatus @default(PENDING)
+
+  // Chauffeur attribué : indépendant OU chauffeur d'agence
+  independentDriverId String?
+  independentDriver   IndependentDriver? @relation(fields: [independentDriverId], references: [id])
+  driverId            String?
+  driver              Driver?            @relation(fields: [driverId], references: [id])
+  vehicleId           String?
+  vehicle             Vehicle?           @relation(fields: [vehicleId], references: [id])
+
+  pickupPin  String // code à 4 chiffres donné par le passager pour démarrer la course
+  shareToken String @unique // lien public de partage du trajet
+
+  offersCount      Int        @default(0)
+  cancelledBy      RideActor?
+  cancelReason     String?
+  actualDistanceKm Float?
+
+  requestedAt DateTime  @default(now())
+  acceptedAt  DateTime?
+  arrivedAt   DateTime?
+  startedAt   DateTime?
+  completedAt DateTime?
+  cancelledAt DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  offers     RideOffer[]
+  locations  RideLocation[]
+  ratings    RideRating[]
+  sosAlerts  SosAlert[]
+  redemption PromoRedemption?
+
+  @@index([countryId, status])
+  @@index([userId, requestedAt])
+  @@index([independentDriverId, requestedAt])
+  @@index([driverId, requestedAt])
+  @@map("rides")
+}
+
+// Proposition d'une course à UN chauffeur, avec un délai de réponse.
+model RideOffer {
+  id                  String          @id @default(uuid())
+  rideId              String
+  ride                Ride            @relation(fields: [rideId], references: [id], onDelete: Cascade)
+  independentDriverId String?
+  driverId            String?
+  vehicleId           String?
+  distanceKm          Float // distance chauffeur -> point de prise en charge
+  status              RideOfferStatus @default(PENDING)
+  sentAt              DateTime        @default(now())
+  expiresAt           DateTime
+  respondedAt         DateTime?
+
+  @@index([rideId, status])
+  @@index([status, expiresAt])
+  @@index([independentDriverId, status])
+  @@index([driverId, status])
+  @@map("ride_offers")
+}
+
+// Positions du chauffeur pendant une course (suivi en direct + distance réelle)
+model RideLocation {
+  id        String   @id @default(uuid())
+  rideId    String
+  ride      Ride     @relation(fields: [rideId], references: [id], onDelete: Cascade)
+  lat       Float
+  lng       Float
+  heading   Float?
+  speedKmh  Float?
+  createdAt DateTime @default(now())
+
+  @@index([rideId, createdAt])
+  @@map("ride_locations")
+}
+
+// Notes croisées : le passager note le chauffeur, le chauffeur note le passager.
+model RideRating {
+  id        String    @id @default(uuid())
+  rideId    String
+  ride      Ride      @relation(fields: [rideId], references: [id], onDelete: Cascade)
+  author    RideActor // PASSENGER (note le chauffeur) ou DRIVER (note le passager)
+  rating    Int // 1 à 5
+  comment   String?
+  tags      String[]  @default([])
+  createdAt DateTime  @default(now())
+
+  @@unique([rideId, author])
+  @@map("ride_ratings")
+}
+
+model PromoCode {
+  id             String            @id @default(uuid())
+  code           String            @unique // toujours en MAJUSCULES
+  description    String?
+  countryId      String? // NULL = valable dans tous les pays (PERCENT uniquement)
+  country        Country?          @relation(fields: [countryId], references: [id])
+  discountType   PromoDiscountType
+  value          Int
+  currency       String? // obligatoire pour FIXED
+  maxDiscount    Int? // plafond de réduction (unité mineure)
+  minFare        Int? // course minimale (unité mineure)
+  startsAt       DateTime?
+  endsAt         DateTime?
+  maxUses        Int? // utilisations totales
+  maxUsesPerUser Int               @default(1)
+  usedCount      Int               @default(0)
+  firstRideOnly  Boolean           @default(false)
+  active         Boolean           @default(true)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  rides       Ride[]
+  redemptions PromoRedemption[]
+
+  @@map("promo_codes")
+}
+
+model PromoRedemption {
+  id          String    @id @default(uuid())
+  promoCodeId String
+  promoCode   PromoCode @relation(fields: [promoCodeId], references: [id])
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+  rideId      String    @unique
+  ride        Ride      @relation(fields: [rideId], references: [id], onDelete: Cascade)
+  amount      Int
+  currency    String
+  createdAt   DateTime  @default(now())
+
+  @@index([promoCodeId, userId])
+  @@map("promo_redemptions")
+}
+
+// Alerte SOS déclenchée par un passager ou un chauffeur (course à la
+// demande ou réservation classique). Visible en temps réel dans Raha Ops.
+model SosAlert {
+  id                  String    @id @default(uuid())
+  countryId           String
+  country             Country   @relation(fields: [countryId], references: [id])
+  rideId              String?
+  ride                Ride?     @relation(fields: [rideId], references: [id])
+  bookingId           String?
+  raisedBy            RideActor
+  userId              String?
+  independentDriverId String?
+  driverId            String?
+  lat                 Float?
+  lng                 Float?
+  message             String?
+  status              SosStatus @default(OPEN)
+  handledBy           String? // nom de la personne Raha qui a pris l'alerte
+  resolutionNote      String?
+  acknowledgedAt      DateTime?
+  resolvedAt          DateTime?
+  createdAt           DateTime  @default(now())
+
+  @@index([countryId, status, createdAt])
+  @@map("sos_alerts")
 }

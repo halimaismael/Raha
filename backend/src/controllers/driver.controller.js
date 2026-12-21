@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
 const prisma = require('../config/db');
 const { nextAgencyDriverCode } = require('../utils/professionalCode.util');
+const { normalizePhone, phoneLookupValues } = require('../utils/phone');
 
 // ---- Gestion par l'admin agence ----
 
@@ -22,11 +23,15 @@ async function listMyDrivers(req, res, next) {
 // évite de créer un accès avant que le chauffeur n'ait un mot de passe.
 async function createDriver(req, res, next) {
   try {
-    const { name, phone, licenseNumber, photoUrl, vehicleId } = req.body;
-    if (!name || !phone || !licenseNumber) {
+    const { name, phone: rawPhone, licenseNumber, photoUrl, vehicleId } = req.body;
+    if (!name || !rawPhone || !licenseNumber) {
       return res.status(400).json({ message: "Champs requis manquants" });
     }
-    const existing = await prisma.driver.findUnique({ where: { phone } });
+    // Numéro interprété dans le pays de l'agence, enregistré au format E.164
+    const agency = await prisma.agency.findUnique({ where: { id: req.auth.agencyId }, select: { countryId: true } });
+    const phone = normalizePhone(rawPhone, agency?.countryId);
+    if (!phone) return res.status(400).json({ message: "Numéro de téléphone invalide (format international attendu)" });
+    const existing = await prisma.driver.findFirst({ where: { phone: { in: phoneLookupValues(rawPhone, agency?.countryId) } } });
     if (existing) return res.status(409).json({ message: "Ce numéro est déjà utilisé par un autre chauffeur" });
 
     const professionalCode = await nextAgencyDriverCode();
@@ -49,7 +54,12 @@ async function updateDriver(req, res, next) {
       return res.status(404).json({ message: "Chauffeur introuvable" });
     }
     // On ne laisse jamais modifier le code professionnel ou le mot de passe par cette route.
-    const { professionalCode, passwordHash, ...safeBody } = req.body;
+    const { professionalCode, passwordHash, agencyId, ...safeBody } = req.body;
+    if ('phone' in safeBody) {
+      const agency = await prisma.agency.findUnique({ where: { id: req.auth.agencyId }, select: { countryId: true } });
+      safeBody.phone = normalizePhone(safeBody.phone, agency?.countryId);
+      if (!safeBody.phone) return res.status(400).json({ message: "Numéro de téléphone invalide (format international attendu)" });
+    }
     const updated = await prisma.driver.update({ where: { id: req.params.id }, data: safeBody });
     res.json(updated);
   } catch (err) { next(err); }

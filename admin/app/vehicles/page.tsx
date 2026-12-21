@@ -5,6 +5,8 @@ import Modal from '../../components/Modal';
 import Badge from '../../components/Badge';
 import EmptyState from '../../components/EmptyState';
 import { api } from '../../lib/api';
+import { useAuth } from '../../context/AuthContext';
+import { formatMoney, toMinor, currencyLabel } from '../../lib/country';
 import { IconPlus, IconMapPin, IconVan } from '../../components/Icons';
 
 interface Vehicle {
@@ -20,6 +22,7 @@ const emptyForm = {
 };
 
 export default function VehiclesPage() {
+  const { country } = useAuth();
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
@@ -42,8 +45,8 @@ export default function VehiclesPage() {
       await api.post('/vehicles', {
         ...form,
         seatCapacity: Number(form.seatCapacity),
-        basePrice: Number(form.basePrice),
-        pricePerKm: form.pricePerKm ? Number(form.pricePerKm) : undefined,
+        basePrice: toMinor(form.basePrice, country),
+        pricePerKm: form.pricePerKm ? toMinor(form.pricePerKm, country) : undefined,
         features: form.features ? form.features.split(',').map((f) => f.trim()) : [],
       });
       setOpen(false);
@@ -122,7 +125,7 @@ export default function VehiclesPage() {
                 <td className="px-6 py-4">{TYPE_LABELS[v.type]}</td>
                 <td className="px-6 py-4">{v.plateNumber}</td>
                 <td className="px-6 py-4">{v.seatCapacity}</td>
-                <td className="px-6 py-4">{v.basePrice.toLocaleString('fr-FR')} KMF</td>
+                <td className="px-6 py-4">{formatMoney(v.basePrice, country, (v as any).currency)}</td>
                 <td className="px-6 py-4">
                   <Badge label={v.status === 'ACTIVE' ? 'Actif' : 'Maintenance'} tone={v.status === 'ACTIVE' ? 'success' : 'warning'} />
                 </td>
@@ -176,7 +179,7 @@ export default function VehiclesPage() {
               <input required type="number" value={form.seatCapacity} onChange={(e) => setForm({ ...form, seatCapacity: e.target.value })} className="w-full mt-1 px-4 py-2.5 rounded-xl border border-line text-sm focus:outline-none focus:ring-2 focus:ring-coral focus:border-transparent transition-shadow" />
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate uppercase">Prix de base (KMF)</label>
+              <label className="text-xs font-semibold text-slate uppercase">Prix de base ({currencyLabel(country)})</label>
               <input required type="number" value={form.basePrice} onChange={(e) => setForm({ ...form, basePrice: e.target.value })} className="w-full mt-1 px-4 py-2.5 rounded-xl border border-line text-sm focus:outline-none focus:ring-2 focus:ring-coral focus:border-transparent transition-shadow" />
             </div>
           </div>

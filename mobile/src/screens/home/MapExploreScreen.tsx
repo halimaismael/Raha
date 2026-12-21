@@ -4,16 +4,14 @@ import MapView, { Marker } from 'react-native-maps';
 import { colors, radius, typography } from '../../theme/colors';
 import { api } from '../../services/api';
 import { Agency } from '../../types';
-
-const GRANDE_COMORE_REGION = {
-  latitude: -11.65,
-  longitude: 43.33,
-  latitudeDelta: 0.55,
-  longitudeDelta: 0.55,
-};
+import { useTranslation } from 'react-i18next';
+import { useCountry } from '../../context/CountryContext';
 
 export default function MapExploreScreen({ navigation }: any) {
   const [agencies, setAgencies] = useState<Agency[]>([]);
+  const { t } = useTranslation();
+  // Carte et repères des villes : configuration du pays choisi
+  const { country } = useCountry();
 
   useEffect(() => {
     api.get('/agencies').then(({ data }) => setAgencies(data)).catch(() => {});
@@ -21,23 +19,27 @@ export default function MapExploreScreen({ navigation }: any) {
 
   return (
     <View style={styles.container}>
-      <MapView style={StyleSheet.absoluteFillObject} initialRegion={GRANDE_COMORE_REGION}>
-        {/* Repères des villes principales de Grande Comore, à défaut de géolocalisation précise par agence */}
-        <Marker coordinate={{ latitude: -11.7042, longitude: 43.2402 }} title="Moroni" pinColor={colors.ocean} />
-        <Marker coordinate={{ latitude: -11.3833, longitude: 43.2833 }} title="Mitsamiouli" pinColor={colors.lagoon} />
-        <Marker coordinate={{ latitude: -11.8833, longitude: 43.6167 }} title="Foumbouni" pinColor={colors.lagoon} />
-        <Marker coordinate={{ latitude: -11.75, longitude: 43.35 }} title="Aéroport de Moroni" pinColor={colors.coral} />
+      <MapView key={country.id} style={StyleSheet.absoluteFillObject} initialRegion={country.map}>
+        {/* Repères des villes du pays, à défaut de géolocalisation précise par agence */}
+        {country.cities.map((city) => (
+          <Marker
+            key={city.id}
+            coordinate={{ latitude: city.lat, longitude: city.lng }}
+            title={city.name}
+            pinColor={city.isCapital ? colors.ocean : colors.lagoon}
+          />
+        ))}
       </MapView>
 
       <Pressable style={styles.back} onPress={() => navigation.goBack()}>
-        <Text style={styles.backText}>‹ Retour</Text>
+        <Text style={styles.backText}>{t('common.back')}</Text>
       </Pressable>
 
       <View style={styles.bottomSheet}>
-        <Text style={typography.h2}>{agencies.length} agences en Grande Comore</Text>
-        <Text style={typography.bodyMuted}>Choisissez une ville ou une agence pour réserver un trajet.</Text>
+        <Text style={typography.h2}>{t('map.agencies', { count: agencies.length, country: country.name, context: country.id })}</Text>
+        <Text style={typography.bodyMuted}>{t('map.chooseCity')}</Text>
         <Pressable style={styles.cta} onPress={() => navigation.navigate('AgencyList', {})}>
-          <Text style={styles.ctaText}>Parcourir les agences</Text>
+          <Text style={styles.ctaText}>{t('map.browse')}</Text>
         </Pressable>
       </View>
     </View>

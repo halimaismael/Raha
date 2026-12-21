@@ -1,122 +1,87 @@
+import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { colors } from '../theme/colors';
+import { useCountry } from '../context/CountryContext';
 
-// Les services proposés sur l'écran d'accueil et l'écran "Mes services".
+// Catalogue des services affichés sur l'accueil et l'écran "Mes services".
+//
+// Le catalogue est DYNAMIQUE : le backend (GET /api/countries/:id ->
+// services) décide quels services sont ouverts dans le pays choisi, et dans
+// quel ordre. Les services génériques (course, taxi, location, livraison,
+// transfert aéroport) sont ouverts partout ; Raha Mwana et les services
+// spécialisés uniquement là où ils sont activés (aujourd'hui les Comores).
+//
+// Ce fichier ne garde que ce qui est propre à l'app : images, icônes, et
+// les textes (traduits dans src/i18n/locales, clé services.<KEY>).
+//
 // `type` détermine l'action déclenchée au tap :
 //  - 'BUS'     → recherche de trajet (TripSearch)
 //  - 'VOITURE' → choix d'un prestataire véhicule (ChooseProvider / AvailableVehicles)
 //  - 'CAMION'  → liste des agences de transport de marchandises (AgencyList)
-//  - 'MAP'     → carte d'exploration des Comores (MapExplore)
-export const SERVICES = [
-  {
-    key: 'DEPLACEMENTS',
-    title: 'Déplacements',
-    description:
-      "Faites vos déplacements avec Raha. Déplacez-vous rapidement et confortablement, partout où vous allez aux Comores.",
-    cta: 'Se déplacer',
-    image: require('../../assets/services/deplacements.jpg'),
-    type: 'BUS' as const,
-    purpose: undefined as string | undefined,
-  },
-  {
-    key: 'ELEGANCE',
-    title: 'Élégance',
-    description:
-      "Voyagez avec élégance. Profitez d'un véhicule haut de gamme avec chauffeur pour vos rendez-vous, sorties et occasions spéciales.",
-    cta: 'Réserver un trajet',
-    image: require('../../assets/services/elegance.jpg'),
-    type: 'VOITURE' as const,
-    purpose: 'Voyage professionnel',
-  },
-  {
-    key: 'NOCES',
-    title: 'Noces',
-    description:
-      "Faites de votre grand jour un moment inoubliable. Des véhicules élégants et décorés pour accompagner les mariés avec style et sérénité.",
-    cta: 'Raha noces',
-    image: require('../../assets/services/noces.jpg'),
-    type: 'VOITURE' as const,
-    purpose: 'Mariage / cérémonie',
-  },
-  {
-    key: 'COURSES',
-    title: 'Courses',
-    description:
-      "Faites vos courses avec Raha Market. Commandez ce dont vous avez besoin et faites-vous livrer simplement, directement chez vous.",
-    cta: 'Voir Raha Market',
-    image: require('../../assets/services/courses.jpg'),
-    type: 'VOITURE' as const,
-    purpose: 'Course en ville',
-  },
-  {
-    key: 'LOCATION',
-    title: 'Location',
-    description:
-      "Louez une voiture haut de gamme en toute simplicité. Choisissez votre véhicule, réservez-le selon vos besoins et prenez la route en toute liberté.",
-    cta: 'Voir Raha Drive',
-    image: require('../../assets/services/location.jpg'),
-    type: 'VOITURE' as const,
-    purpose: 'Location de véhicule',
-  },
-  {
-    key: 'VOYAGE',
-    title: 'Voyage',
-    description:
-      "Voyagez en toute sérénité. Trouvez et réservez vos trajets pour explorer les Comores facilement et sans stress.",
-    cta: 'Planifier mon voyage',
-    image: require('../../assets/services/voyage.jpg'),
-    type: 'BUS' as const,
-    purpose: undefined as string | undefined,
-  },
-  {
-    key: 'LIVRAISON',
-    title: 'Livraison — Raha Express',
-    description:
-      "Envoyez, recevez, c'est Raha qui s'en occupe. Faites livrer vos colis rapidement et en toute sécurité, où que vous soyez.",
-    cta: 'Envoyer un colis',
-    image: require('../../assets/services/livraison.jpg'),
-    type: 'CAMION' as const,
-    purpose: 'Livraison de colis',
-  },
-  {
-    key: 'TRANSFERT',
-    title: 'Transfert aéroport',
-    description:
-      "À peine arrivé, déjà accompagné. Réservez votre transfert depuis l'aéroport et rejoignez votre destination sans attendre.",
-    cta: 'Réserver mon transfert',
-    image: require('../../assets/services/transfert-aeroport.jpg'),
-    type: 'VOITURE' as const,
-    purpose: 'Transfert aéroport',
-  },
-  {
-    key: 'VOYAGO',
-    title: 'VoyaGO',
-    description:
-      "Vous préférez prendre le bus pour partir à la capitale ? Voyagez simplement, confortablement et à petit prix avec VoyaGO.",
-    cta: 'Choisir VoyaGO',
-    image: require('../../assets/services/voyago.jpg'),
-    type: 'BUS' as const,
-    purpose: undefined as string | undefined,
-  },
-  {
-    key: 'MWANA',
-    title: 'Raha Mwana',
-    description:
-      "L'accompagnement scolaire en toute sérénité. Un chauffeur dédié pour accompagner et récupérer vos enfants à l'école, selon vos horaires.",
-    cta: 'Découvrez Raha Mwana',
-    image: require('../../assets/services/mwana.jpg'),
-    icon: '🚸',
-    bg: colors.ocean,
-    type: 'VOITURE' as const,
-    purpose: 'Accompagnement scolaire',
-  },
-  {
-    key: 'EXCURSIONS',
-    title: 'Excursions',
-    description:
-      "Découvrez les Comores autrement. Explorez les plages, montagnes, villages et trésors des îles avec des excursions pensées pour vous.",
-    cta: 'Découvrir les Comores',
-    image: require('../../assets/services/excursions.jpg'),
-    type: 'MAP' as const,
-    purpose: undefined as string | undefined,
-  },
-];
+//  - 'MAP'     → carte d'exploration du pays (MapExplore)
+type ServiceType = 'BUS' | 'VOITURE' | 'CAMION' | 'MAP';
+
+interface ServiceMeta {
+  image: any;
+  type: ServiceType;
+  purpose?: string;
+  icon?: string;
+  bg?: string;
+}
+
+export const SERVICE_CATALOG: Record<string, ServiceMeta> = {
+  DEPLACEMENTS: { image: require('../../assets/services/deplacements.jpg'), type: 'BUS' },
+  TAXI: { image: require('../../assets/suggestions/raha-go.jpg'), type: 'VOITURE', purpose: 'Course en taxi' },
+  ELEGANCE: { image: require('../../assets/services/elegance.jpg'), type: 'VOITURE', purpose: 'Voyage professionnel' },
+  NOCES: { image: require('../../assets/services/noces.jpg'), type: 'VOITURE', purpose: 'Mariage / cérémonie' },
+  COURSES: { image: require('../../assets/services/courses.jpg'), type: 'VOITURE', purpose: 'Course en ville' },
+  LOCATION: { image: require('../../assets/services/location.jpg'), type: 'VOITURE', purpose: 'Location de véhicule' },
+  VOYAGE: { image: require('../../assets/services/voyage.jpg'), type: 'BUS' },
+  LIVRAISON: { image: require('../../assets/services/livraison.jpg'), type: 'CAMION', purpose: 'Livraison de colis' },
+  TRANSFERT: { image: require('../../assets/services/transfert-aeroport.jpg'), type: 'VOITURE', purpose: 'Transfert aéroport' },
+  VOYAGO: { image: require('../../assets/services/voyago.jpg'), type: 'BUS' },
+  MWANA: { image: require('../../assets/services/mwana.jpg'), type: 'VOITURE', purpose: 'Accompagnement scolaire', icon: '🚸', bg: colors.ocean },
+  EXCURSIONS: { image: require('../../assets/services/excursions.jpg'), type: 'MAP' },
+};
+
+// Ordre historique (configuration embarquée, quand le backend n'a pas répondu)
+const DEFAULT_ORDER = ['DEPLACEMENTS', 'ELEGANCE', 'NOCES', 'COURSES', 'LOCATION', 'VOYAGE', 'LIVRAISON', 'TRANSFERT', 'VOYAGO', 'MWANA', 'EXCURSIONS'];
+
+export interface AppService extends ServiceMeta {
+  key: string;
+  title: string;
+  description: string;
+  cta: string;
+}
+
+// Services ouverts dans le pays courant, traduits dans la langue courante.
+export function useServices(): AppService[] {
+  const { t, i18n } = useTranslation();
+  const { country } = useCountry();
+  return useMemo(() => {
+    const keys = country.services
+      ? country.services.map((s) => s.id)
+      : DEFAULT_ORDER;
+    return keys
+      .filter((key) => SERVICE_CATALOG[key])
+      .map((key) => {
+        const backend = country.services?.find((s) => s.id === key);
+        const meta = SERVICE_CATALOG[key];
+        // Variante propre au pays dans la langue courante (ex : services.DEPLACEMENTS_KM)
+        const ctxKey = `services.${key}_${country.id}`;
+        const lang = i18n.resolvedLanguage || i18n.language;
+        const pick = (field: string): string =>
+          (i18n.getResource(lang, 'translation', `${ctxKey}.${field}`) as string | undefined)
+          || t(`services.${key}.${field}`, { defaultValue: '' });
+        return {
+          ...meta,
+          key,
+          type: (backend?.uiType as ServiceType) || meta.type,
+          purpose: backend?.purpose ?? meta.purpose,
+          title: pick('title') || backend?.name || key,
+          description: pick('description'),
+          cta: pick('cta'),
+        };
+      });
+  }, [country, t, i18n, i18n.language]);
+}

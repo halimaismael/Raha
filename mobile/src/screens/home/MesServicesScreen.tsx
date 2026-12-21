@@ -1,12 +1,17 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, Image } from 'react-native';
 import { colors, radius } from '../../theme/colors';
-import { SERVICES } from '../../constants/services';
+import { useServices, AppService } from '../../constants/services';
+import { useTranslation } from 'react-i18next';
 
 const CARD_HEIGHT = 220;
 
 export default function MesServicesScreen({ navigation }: any) {
-  function openServiceCard(service: typeof SERVICES[number]) {
+  const { t } = useTranslation();
+  // Services ouverts dans le pays choisi (catalogue chargé depuis le backend)
+  const services = useServices();
+
+  function openServiceCard(service: AppService) {
     if (service.type === 'MAP') {
       navigation.navigate('MapExplore');
     } else if (service.type === 'BUS') {
@@ -26,13 +31,13 @@ export default function MesServicesScreen({ navigation }: any) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ padding: 20, paddingTop: 60, paddingBottom: 50 }}>
-      <Text style={styles.display}>Mes services</Text>
-      <Text style={styles.bodyMuted}>Choisissez le type de trajet qui correspond à votre besoin.</Text>
+      <Text style={styles.display}>{t('screens.mesServices')}</Text>
+      <Text style={styles.bodyMuted}>{t('screens.choisissezLeTypeDeTrajetQui')}</Text>
 
       <View style={{ marginTop: 24 }}>
-        {SERVICES.map((s) => (
+        {services.map((s) => (
           <Pressable key={s.key} style={styles.card} onPress={() => openServiceCard(s)}>
-            {/* La photo occupe tout le bloc, comme les cartes "Visitez les Comores" */}
+            {/* La photo occupe tout le bloc */}
             {s.image ? (
               <Image source={s.image} style={StyleSheet.absoluteFillObject} resizeMode="cover" />
             ) : (

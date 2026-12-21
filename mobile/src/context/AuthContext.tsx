@@ -10,7 +10,7 @@ interface AuthContextValue {
   user: User | null;
   loading: boolean;
   login: (phone: string, password: string) => Promise<void>;
-  register: (data: { firstName: string; lastName: string; phone: string; email?: string; password: string }) => Promise<void>;
+  register: (data: { firstName: string; lastName: string; phone: string; email?: string; password: string; countryId?: string }) => Promise<void>;
   logout: () => Promise<void>;
 
   // Multi-rôle (professionnels)
@@ -22,7 +22,7 @@ interface AuthContextValue {
   loginIndependentDriver: (identifier: string, password: string) => Promise<void>;
   registerIndependentDriver: (data: {
     firstName: string; lastName: string; phone: string; email?: string; password: string;
-    zones?: string[]; services?: string[]; licenseNumber?: string;
+    zones?: string[]; services?: string[]; licenseNumber?: string; countryId?: string;
   }) => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
@@ -67,7 +67,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await persist({ role: 'USER', user: data.user, driverProfile: null, independentProfile: null });
   }
 
-  async function register(payload: { firstName: string; lastName: string; phone: string; email?: string; password: string }) {
+  async function register(payload: { firstName: string; lastName: string; phone: string; email?: string; password: string; countryId?: string }) {
     const { data } = await api.post('/auth/users/register', payload);
     await saveToken(data.token);
     await persist({ role: 'USER', user: data.user, driverProfile: null, independentProfile: null });
@@ -91,7 +91,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // l'instant, puis avec son identifiant Raha une fois celui-ci attribué).
   async function registerIndependentDriver(payload: {
     firstName: string; lastName: string; phone: string; email?: string; password: string;
-    zones?: string[]; services?: string[]; licenseNumber?: string;
+    zones?: string[]; services?: string[]; licenseNumber?: string; countryId?: string;
   }) {
     await api.post('/auth/independent-drivers/register', payload);
   }

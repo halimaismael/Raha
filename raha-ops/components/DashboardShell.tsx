@@ -1,6 +1,6 @@
 'use client';
 import Sidebar from './Sidebar';
-import { useRequireAuth } from '../context/AuthContext';
+import { useAuth, useRequireAuth } from '../context/AuthContext';
 
 export default function DashboardShell({ children, title, subtitle, action }: {
   children: React.ReactNode;
@@ -9,6 +9,7 @@ export default function DashboardShell({ children, title, subtitle, action }: {
   action?: React.ReactNode;
 }) {
   const { admin, loading } = useRequireAuth();
+  const { countryFilter } = useAuth();
 
   if (loading || !admin) {
     return (
@@ -32,7 +33,8 @@ export default function DashboardShell({ children, title, subtitle, action }: {
           </div>
           {action}
         </header>
-        <div className="p-10 animate-fade-in">{children}</div>
+        {/* key : les pages rechargent leurs données quand le filtre pays change */}
+        <div key={countryFilter || 'all'} className="p-10 animate-fade-in">{children}</div>
       </main>
     </div>
   );

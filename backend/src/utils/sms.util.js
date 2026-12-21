@@ -1,31 +1,45 @@
-// Envoi de SMS — stub à brancher sur un agrégateur SMS comorien réel
-// (ex: Comores Telecom, HURI, ou un fournisseur international comme Twilio)
-// en remplaçant le bloc "TODO" ci-dessous par le véritable appel API.
-// En attendant, l'envoi est journalisé côté serveur sans jamais faire
-// échouer l'action métier qui l'a déclenché (comportement "best-effort",
-// cohérent avec la façon dont ce fichier est utilisé dans notify.util.js).
+// Envoi de SMS — le fournisseur est choisi selon le pays (voir
+// src/services/sms/providers.js). Le pays est donné explicitement
+// (countryId) ou déduit de l'indicatif du numéro (+269 -> KM).
+// Chaque envoi est journalisé (table sms_logs) avec son coût estimé.
+// Comportement "best-effort" : ne lève jamais d'erreur.
 
-async function sendSms(to, message) {
+const prisma = require('../config/db');
+const countryService = require('../services/country.service');
+const { resolveProvider } = require('../services/sms/providers');
+const { phoneCountry } = require('./phone');
+
+async function sendSms(to, message, { countryId } = {}) {
   if (!to || !message) return { sent: false, reason: 'missing to/message' };
 
-  if (!process.env.SMS_API_URL || !process.env.SMS_API_KEY) {
-    console.log(`[SMS non configuré] à ${to} : ${message}`);
-    return { sent: false, reason: 'SMS provider not configured' };
+  let country = null;
+  try {
+    country = await countryService.getCountry(countryId || phoneCountry(to));
+  } catch { /* pays introuvable : fournisseur par défaut */ }
+
+  const provider = resolveProvider(country?.smsProvider || 'LOG');
+  let result;
+  try {
+    result = await provider.send(to, message);
+  } catch (err) {
+    console.error('Erreur envoi SMS:', err.message);
+    result = { sent: false, reason: err.message };
   }
 
   try {
-    // TODO: remplacer par l'appel réel à l'agrégateur SMS comorien
-    // const response = await fetch(process.env.SMS_API_URL + '/send', {
-    //   method: 'POST',
-    //   headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.SMS_API_KEY}` },
-    //   body: JSON.stringify({ to, message }),
-    // });
-    console.log(`[SMS] à ${to} : ${message}`);
-    return { sent: true };
-  } catch (err) {
-    console.error('Erreur envoi SMS:', err.message);
-    return { sent: false, reason: err.message };
-  }
+    await prisma.smsLog.create({
+      data: {
+        countryId: country?.id || null,
+        to,
+        provider: provider.code,
+        sent: !!result.sent,
+        error: result.sent ? null : (result.reason || null),
+        costUsdCents: result.sent ? (country?.smsUnitCostUsdCents ?? null) : null,
+      },
+    });
+  } catch { /* le journal ne doit jamais bloquer */ }
+
+  return result;
 }
 
 module.exports = { sendSms };

@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import DashboardShell from '../../components/DashboardShell';
 import { api } from '../../lib/api';
+import { useAuth } from '../../context/AuthContext';
+import { formatMoney } from '../../lib/countries';
 import { IconUser, IconBuilding, IconCar, IconRoute } from '../../components/Icons';
 
 interface Stats {
@@ -10,6 +12,7 @@ interface Stats {
   agencies: { approved: number; pending: number };
   independentDrivers: { approved: number; pending: number };
   mwanaRequests: { pending: number; total: number };
+  revenue?: { countryId: string; currency: string; amount: number; bookings: number }[];
 }
 
 function StatCard({ label, value, sub, tone, Icon, href }: {
@@ -33,6 +36,7 @@ export default function DashboardPage() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { countryOf } = useAuth();
 
   useEffect(() => {
     api.get('/super-admin/stats')
@@ -44,7 +48,7 @@ export default function DashboardPage() {
   return (
     <DashboardShell
       title="Tableau de bord"
-      subtitle="Vue d'ensemble de la plateforme Raha"
+      subtitle="Vue d'ensemble de la plateforme Maya"
     >
       {loading && <p className="text-slate">Chargement...</p>}
       {!loading && error && <div className="bg-red-50 text-red-600 text-sm rounded-xl p-4">{error}</div>}
@@ -75,13 +79,47 @@ export default function DashboardPage() {
             href="/agencies"
           />
           <StatCard
-            label="Rendez-vous Raha Mwana"
+            label="Rendez-vous Maya Mwana"
             value={stats.mwanaRequests.total}
             sub={stats.mwanaRequests.pending > 0 ? `${stats.mwanaRequests.pending} à traiter` : undefined}
             tone="bg-coral/10 text-coral"
             Icon={IconRoute}
             href="/appointments"
           />
+        </div>
+      )}
+
+      {!loading && stats && (
+        <div className="mt-8 bg-white rounded-2xl border border-line p-6">
+          <h2 className="font-display font-bold text-charcoal mb-1">Réservations payées</h2>
+          <p className="text-xs text-slate mb-4">Par pays et par devise : les montants de devises différentes ne sont jamais additionnés.</p>
+          {(!stats.revenue || stats.revenue.length === 0) ? (
+            <p className="text-sm text-slate">Aucun paiement enregistré pour le moment.</p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-xs text-slate uppercase tracking-wide border-b border-line">
+                  <th className="py-2 font-semibold">Pays</th>
+                  <th className="py-2 font-semibold">Réservations</th>
+                  <th className="py-2 font-semibold text-right">Montant</th>
+                </tr>
+              </thead>
+              <tbody>
+                {stats.revenue.map((r) => {
+                  const c = countryOf(r.countryId);
+                  return (
+                    <tr key={`${r.countryId}-${r.currency}`} className="border-b border-line last:border-0">
+                      <td className="py-2.5 text-charcoal">{c?.flag} {c?.name || r.countryId}</td>
+                      <td className="py-2.5 text-slate tabular-nums">{r.bookings}</td>
+                      <td className="py-2.5 text-right font-semibold tabular-nums">
+                        {formatMoney(r.amount, r.currency, c?.currency === r.currency ? c.currencyDecimals : undefined)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
         </div>
       )}
     </DashboardShell>

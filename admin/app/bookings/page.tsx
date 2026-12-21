@@ -2,6 +2,8 @@
 import { useEffect, useState } from 'react';
 import DashboardShell from '../../components/DashboardShell';
 import { api } from '../../lib/api';
+import { useAuth } from '../../context/AuthContext';
+import { formatMoney } from '../../lib/country';
 import { getAgencySocket } from '../../lib/socket';
 
 interface Booking {
@@ -36,6 +38,7 @@ const TYPE_LABELS: Record<string, string> = {
 const CANCELLABLE = ['CONFIRMED', 'DRIVER_ASSIGNED', 'DRIVER_ARRIVING', 'DRIVER_ARRIVED'];
 
 export default function BookingsPage() {
+  const { country } = useAuth();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [drivers, setDrivers] = useState<DriverOption[]>([]);
   const [filter, setFilter] = useState('ALL');
@@ -198,7 +201,7 @@ export default function BookingsPage() {
                     <span className="text-xs text-slate">—</span>
                   )}
                 </td>
-                <td className="px-6 py-4">{b.totalPrice.toLocaleString('fr-FR')} KMF</td>
+                <td className="px-6 py-4">{formatMoney(b.totalPrice, country, (b as any).currency)}</td>
                 <td className="px-6 py-4">
                   <div>{b.paymentMethod === 'MOBILE_MONEY' ? 'Mobile Money' : 'À bord'}</div>
                   <span className={`text-xs font-semibold ${b.paymentStatus === 'PAID' ? 'text-lagoon' : 'text-ylang'}`}>

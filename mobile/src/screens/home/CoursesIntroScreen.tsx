@@ -1,36 +1,34 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable, Image, ScrollView } from 'react-native';
 import { colors, radius, typography } from '../../theme/colors';
+import { useTranslation } from 'react-i18next';
 
 // Écran d'explication affiché avant de lancer une course "Courses en ville"
 // (service "Courses" de MesServicesScreen / raccourci du menu latéral).
 export default function CoursesIntroScreen({ route, navigation }: any) {
+  const { t } = useTranslation();
   const { purpose, title } = route.params || {};
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ padding: 20, paddingTop: 60, paddingBottom: 40 }}>
-      <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>‹ Retour</Text></Pressable>
+      <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>{t('screens.retour')}</Text></Pressable>
 
       <Image source={require('../../../assets/services/courses.jpg')} style={styles.image} resizeMode="cover" />
 
-      <Text style={typography.display}>Faites vos courses avec Raha</Text>
-      <Text style={styles.body}>
-        Besoin d'aller au marché, en pharmacie ou faire vos achats en ville ? Un chauffeur Raha vous accompagne ou
-        s'en charge à votre place, selon vos besoins. Indiquez simplement où il doit passer vous prendre (ou vous
-        déposer), et nous vous montrons les véhicules disponibles avec leur prix.
-      </Text>
+      <Text style={typography.display}>{t('screens.faitesVosCoursesAvecRaha')}</Text>
+      <Text style={styles.body}>{t('screens.besoinDAllerAuMarcheEn')}</Text>
 
       <View style={styles.stepsCard}>
-        <Step icon="📍" text="Indiquez votre lieu de prise en charge" />
-        <Step icon="🚗" text="Choisissez une agence ou un chauffeur indépendant" />
-        <Step icon="💳" text="Voyez le prix avant de confirmer" />
+        <Step icon="📍" text={t('screens.indiquezVotreLieuDePriseEn')} />
+        <Step icon="🚗" text={t('screens.choisissezUneAgenceOuUnChauffeur')} />
+        <Step icon="💳" text={t('screens.voyezLePrixAvantDeConfirmer')} />
       </View>
 
       <Pressable
         style={styles.cta}
-        onPress={() => navigation.navigate('ChooseProvider', { purpose: purpose || 'Course en ville', title: title || 'Faites vos courses avec Raha' })}
+        onPress={() => navigation.navigate('ChooseProvider', { purpose: purpose || t('screens.courseEnVille'), title: title || t('screens.faitesVosCoursesAvecRaha') })}
       >
-        <Text style={styles.ctaText}>Continuer</Text>
+        <Text style={styles.ctaText}>{t('screens.continuer')}</Text>
       </Pressable>
     </ScrollView>
   );

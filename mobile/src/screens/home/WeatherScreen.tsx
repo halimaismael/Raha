@@ -1,29 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, ActivityIndicator, ScrollView, Linking } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { colors, radius, typography } from '../../theme/colors';
-import { OFFICIAL_WEATHER_URL } from '../../components/WeatherWidget';
-
-const MORONI_LAT = -11.7042;
-const MORONI_LNG = 43.2402;
-
-function describeWeatherCode(code: number): { label: string; icon: string } {
-  if (code === 0) return { label: 'Ensoleillé', icon: '☀️' };
-  if ([1, 2].includes(code)) return { label: 'Partiellement nuageux', icon: '⛅' };
-  if (code === 3) return { label: 'Nuageux', icon: '☁️' };
-  if ([45, 48].includes(code)) return { label: 'Brumeux', icon: '🌫️' };
-  if ([51, 53, 55, 56, 57].includes(code)) return { label: 'Bruine', icon: '🌦️' };
-  if ([61, 63, 65, 80, 81, 82].includes(code)) return { label: 'Pluvieux', icon: '🌧️' };
-  if ([95, 96, 99].includes(code)) return { label: 'Orageux', icon: '⛈️' };
-  return { label: 'Ensoleillé', icon: '☀️' };
-}
+import { useCountry } from '../../context/CountryContext';
+import { describeWeatherCode, openMeteoUrl } from '../../utils/weather';
+import i18n from '../../i18n';
 
 export default function WeatherScreen({ navigation }: any) {
   const [current, setCurrent] = useState<{ temp: number; code: number } | null>(null);
   const [daily, setDaily] = useState<{ date: string; max: number; min: number; code: number }[]>([]);
   const [loading, setLoading] = useState(true);
+  const { t } = useTranslation();
+  // Météo de la ville principale du pays choisi, dans son fuseau horaire
+  const { country, capital, formatDate } = useCountry();
 
   useEffect(() => {
-    fetch(`https://api.open-meteo.com/v1/forecast?latitude=${MORONI_LAT}&longitude=${MORONI_LNG}&current_weather=true&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=Indian%2FComoro`)
+    fetch(openMeteoUrl(capital.lat, capital.lng, country.timezone, true))
       .then((res) => res.json())
       .then((data) => {
         setCurrent({ temp: Math.round(data.current_weather.temperature), code: data.current_weather.weathercode });
@@ -37,14 +29,14 @@ export default function WeatherScreen({ navigation }: any) {
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, []);
+  }, [country.id]);
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>
       <View style={styles.header}>
-        <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>‹ Retour</Text></Pressable>
-        <Text style={typography.display}>Météo</Text>
-        <Text style={typography.bodyMuted}>Grande Comore · Moroni</Text>
+        <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>{t('common.back')}</Text></Pressable>
+        <Text style={typography.display}>{i18n.t('screens.meteo')}</Text>
+        <Text style={typography.bodyMuted}>{country.flag} {country.name} · {capital.name}</Text>
       </View>
 
       {loading ? (
@@ -53,17 +45,18 @@ export default function WeatherScreen({ navigation }: any) {
         <>
           {current && (
             <View style={styles.currentCard}>
-              <Text style={styles.currentIcon}>{describeWeatherCode(current.code).icon}</Text>
+              <Text style={styles.currentIcon}>{describeWeatherCode(current.code, t).icon}</Text>
               <Text style={styles.currentTemp}>{current.temp}°</Text>
-              <Text style={styles.currentLabel}>{describeWeatherCode(current.code).label}</Text>
+              <Text style={styles.currentLabel}>{describeWeatherCode(current.code, t).label}</Text>
             </View>
           )}
 
-          <Text style={styles.sectionTitle}>Météo de la semaine</Text>
+          <Text style={styles.sectionTitle}>{i18n.t('screens.meteoDeLaSemaine')}</Text>
           {daily.map((d, i) => {
-            const { label, icon } = describeWeatherCode(d.code);
-            const date = new Date(d.date);
-            const dayLabel = i === 0 ? "Aujourd'hui" : date.toLocaleDateString('fr-FR', { weekday: 'long', day: '2-digit', month: 'short' });
+            const { label, icon } = describeWeatherCode(d.code, t);
+            // d.date est un jour local du pays ("YYYY-MM-DD") : affiché tel quel (midi UTC)
+            const date = new Date(`${d.date}T12:00:00Z`);
+            const dayLabel = i === 0 ? t('weather.today') : formatDate(date, { weekday: 'long', day: '2-digit', month: 'short' });
             return (
               <View key={d.date} style={styles.dayRow}>
                 <Text style={styles.dayLabel}>{dayLabel}</Text>
@@ -74,10 +67,13 @@ export default function WeatherScreen({ navigation }: any) {
             );
           })}
 
-          <Pressable style={styles.officialLink} onPress={() => Linking.openURL(OFFICIAL_WEATHER_URL)}>
-            <Text style={styles.officialLinkText}>Plus d'infos sur Comores Météo →</Text>
-            <Text style={styles.officialLinkUrl}>{OFFICIAL_WEATHER_URL}</Text>
-          </Pressable>
+          {/* Site météo officiel, s'il est renseigné pour le pays */}
+          {!!country.weatherUrl && (
+            <Pressable style={styles.officialLink} onPress={() => Linking.openURL(country.weatherUrl!)}>
+              <Text style={styles.officialLinkText}>{t('weather.officialLink', { context: country.id })}</Text>
+              <Text style={styles.officialLinkUrl}>{country.weatherUrl}</Text>
+            </Pressable>
+          )}
         </>
       )}
     </ScrollView>

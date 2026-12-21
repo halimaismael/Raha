@@ -1,5 +1,7 @@
 const prisma = require('../config/db');
 const { findConflictingBooking, isDriverUnavailableOnDate } = require('../utils/availability.util');
+const countryService = require('../services/country.service');
+const { parseAmount } = require('../utils/money');
 
 // Distance à vol d'oiseau (km) entre deux points GPS — formule de Haversine
 function distanceKm(lat1, lng1, lat2, lng2) {
@@ -12,7 +14,9 @@ function distanceKm(lat1, lng1, lat2, lng2) {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-const AVERAGE_SPEED_KMH = 28;
+// La vitesse moyenne utilisée pour l'ETA n'est plus une constante (28 km/h
+// était une valeur comorienne) : elle vient de la ville si elle est
+// renseignée, sinon du pays — voir countryService.averageSpeedKmh.
 
 // GET /api/vehicles/search?type=VOITURE&city=Moroni&source=AGENCY|INDEPENDENT
 //   &scheduledDate=2026-08-30T09:00:00Z&scheduledEndDate=...   (public - app mobile)
@@ -39,6 +43,7 @@ async function searchVehicles(req, res, next) {
     const vehicles = await prisma.vehicle.findMany({
       where: {
         status: 'ACTIVE',
+        countryId: req.countryId, // uniquement les véhicules du pays en contexte
         ...(type ? { type } : {}),
         OR: orBranches,
       },
@@ -79,10 +84,11 @@ async function searchVehicles(req, res, next) {
     if (pickupLat && pickupLng) {
       const lat = Number(pickupLat);
       const lng = Number(pickupLng);
+      const speedKmh = countryService.averageSpeedKmh(req.country, city);
       const withEta = available.map((v) => {
         if (v.currentLat != null && v.currentLng != null) {
           const dist = distanceKm(lat, lng, v.currentLat, v.currentLng);
-          const etaMinutes = Math.max(2, Math.round((dist / AVERAGE_SPEED_KMH) * 60));
+          const etaMinutes = Math.max(2, Math.round((dist / speedKmh) * 60));
           return { ...v, distanceKm: Math.round(dist * 10) / 10, etaMinutes };
         }
         return { ...v, distanceKm: null, etaMinutes: null };
@@ -109,8 +115,8 @@ async function searchVehicles(req, res, next) {
 function daysBetweenInclusive(startDate, endDate) {
   const start = new Date(startDate);
   const end = new Date(endDate);
-  const ms = Date.UTC(end.getFullYear(), end.getMonth(), end.getDate())
-    - Date.UTC(start.getFullYear(), start.getMonth(), start.getDate());
+  const ms = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate())
+    - Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate());
   return Math.round(ms / 86400000) + 1;
 }
 
@@ -127,6 +133,7 @@ async function searchRentalVehicles(req, res, next) {
     const vehicles = await prisma.vehicle.findMany({
       where: {
         status: 'ACTIVE',
+        countryId: req.countryId,
         ...(type ? { type } : {}),
         ...(brand ? { brand: { contains: brand, mode: 'insensitive' } } : {}),
         OR: orBranches,
@@ -255,6 +262,16 @@ function ownerWhere(auth) {
     : { agencyId: auth.agencyId };
 }
 
+// Pays du professionnel connecté (lu en base, jamais depuis l'en-tête) :
+// un véhicule est toujours publié dans le pays de son propriétaire, et ses
+// prix sont dans la devise de ce pays.
+async function ownerCountry(auth) {
+  const owner = auth.role === 'INDEPENDENT_DRIVER'
+    ? await prisma.independentDriver.findUnique({ where: { id: auth.id }, select: { countryId: true } })
+    : await prisma.agency.findUnique({ where: { id: auth.agencyId }, select: { countryId: true } });
+  return (await countryService.getCountry(owner?.countryId)) || countryService.getDefaultCountry();
+}
+
 // GET /api/vehicles/mine
 async function listMyVehicles(req, res, next) {
   try {
@@ -270,12 +287,15 @@ async function listMyVehicles(req, res, next) {
 async function createVehicle(req, res, next) {
   try {
     const { type, brand, model, plateNumber, seatCapacity, photoUrl, features, basePrice, pricePerKm, transmission, year, description } = req.body;
-    if (!type || !brand || !model || !plateNumber || !seatCapacity || !basePrice) {
+    if (!type || !brand || !model || !plateNumber || !seatCapacity || basePrice == null || basePrice === '') {
       return res.status(400).json({ message: "Champs requis manquants" });
     }
+    const country = await ownerCountry(req.auth);
     const vehicle = await prisma.vehicle.create({
       data: {
         ...ownerWhere(req.auth),
+        countryId: country.id,
+        currency: country.currency,
         type, brand, model, plateNumber,
         seatCapacity: Number(seatCapacity),
         photoUrl,
@@ -283,8 +303,8 @@ async function createVehicle(req, res, next) {
         transmission: transmission || null,
         year: year ? Number(year) : null,
         description: description || null,
-        basePrice: Number(basePrice),
-        pricePerKm: pricePerKm ? Number(pricePerKm) : null,
+        basePrice: parseAmount(basePrice),
+        pricePerKm: parseAmount(pricePerKm, { allowNull: true }),
       },
     });
     res.status(201).json(vehicle);
@@ -305,7 +325,10 @@ async function updateVehicle(req, res, next) {
   try {
     const vehicle = await assertOwnership(req);
     if (!vehicle) return res.status(404).json({ message: "Véhicule introuvable" });
-    const { agencyId, independentDriverId, ...safeBody } = req.body;
+    // Le pays et la devise d'un véhicule suivent son propriétaire : non modifiables ici.
+    const { agencyId, independentDriverId, countryId, currency, ...safeBody } = req.body;
+    if ('basePrice' in safeBody) safeBody.basePrice = parseAmount(safeBody.basePrice);
+    if ('pricePerKm' in safeBody) safeBody.pricePerKm = parseAmount(safeBody.pricePerKm, { allowNull: true });
     const updated = await prisma.vehicle.update({ where: { id: req.params.id }, data: safeBody });
     res.json(updated);
   } catch (err) { next(err); }

@@ -4,6 +4,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Text } from 'react-native';
 import { useAuth } from '../context/AuthContext';
+import { useCountry } from '../context/CountryContext';
 import { colors } from '../theme/colors';
 
 import WelcomeScreen from '../screens/auth/WelcomeScreen';
@@ -49,7 +50,15 @@ import MyBookingsScreen from '../screens/booking/MyBookingsScreen';
 import PlanifierSortieScreen from '../screens/booking/PlanifierSortieScreen';
 
 import TripTrackingScreen from '../screens/tracking/TripTrackingScreen';
+// Courses à la demande (type Uber/Bolt)
+import RideRequestScreen from '../screens/ride/RideRequestScreen';
+import RideTrackingScreen from '../screens/ride/RideTrackingScreen';
+import RideReceiptScreen from '../screens/ride/RideReceiptScreen';
+import MyRidesScreen from '../screens/ride/MyRidesScreen';
+import DriverModeScreen from '../screens/driver/DriverModeScreen';
+import i18n from '../i18n';
 import ProfileScreen from '../screens/profile/ProfileScreen';
+import CountrySelectScreen from '../screens/onboarding/CountrySelectScreen';
 
 const AuthStack = createNativeStackNavigator();
 const HomeStack = createNativeStackNavigator();
@@ -58,6 +67,8 @@ const BookingsStack = createNativeStackNavigator();
 const Tabs = createBottomTabNavigator();
 const ProStack = createNativeStackNavigator();
 const ProTabs = createBottomTabNavigator();
+const ProfileStack = createNativeStackNavigator();
+const OnboardingStack = createNativeStackNavigator();
 
 // ---- Usager non connecté : choix du profil puis parcours usager/pro ----
 function AuthNavigator() {
@@ -71,6 +82,7 @@ function AuthNavigator() {
       <AuthStack.Screen name="ProIndependentAuth" component={ProIndependentAuthScreen} />
       <AuthStack.Screen name="ProAgencyDriverLogin" component={ProAgencyDriverLoginScreen} />
       <AuthStack.Screen name="BecomeProfessional" component={BecomeProfessionalScreen} />
+      <AuthStack.Screen name="CountrySelect" component={CountrySelectScreen} />
     </AuthStack.Navigator>
   );
 }
@@ -103,6 +115,10 @@ function sharedBookingScreens(Stack: typeof HomeStack) {
       <Stack.Screen name="Payment" component={PaymentScreen} />
       <Stack.Screen name="MyBookings" component={MyBookingsScreen} />
       <Stack.Screen name="TripTracking" component={TripTrackingScreen} />
+      <Stack.Screen name="RideRequest" component={RideRequestScreen} />
+      <Stack.Screen name="RideTracking" component={RideTrackingScreen} />
+      <Stack.Screen name="RideReceipt" component={RideReceiptScreen} />
+      <Stack.Screen name="MyRides" component={MyRidesScreen} />
     </>
   );
 }
@@ -134,6 +150,16 @@ function BookingsStackNavigator() {
   );
 }
 
+// Profil + changement de pays
+function ProfileStackNavigator() {
+  return (
+    <ProfileStack.Navigator screenOptions={{ headerShown: false }}>
+      <ProfileStack.Screen name="ProfileMain" component={ProfileScreen} />
+      <ProfileStack.Screen name="CountrySelect" component={CountrySelectScreen} />
+    </ProfileStack.Navigator>
+  );
+}
+
 function MainTabs() {
   return (
     <Tabs.Navigator
@@ -161,7 +187,7 @@ function MainTabs() {
       />
       <Tabs.Screen
         name="Profil"
-        component={ProfileScreen}
+        component={ProfileStackNavigator}
         options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>👤</Text> }}
       />
     </Tabs.Navigator>
@@ -179,6 +205,7 @@ function IndependentDriverTabs() {
         tabBarStyle: { height: 64, paddingBottom: 10, paddingTop: 8, borderTopColor: colors.line },
       }}
     >
+      <ProTabs.Screen name="DriverModeTab" component={DriverModeScreen} options={{ title: i18n.t('ride.driver.tab'), tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🟢</Text> }} />
       <ProTabs.Screen name="ProBookingsTab" component={ProBookingsScreen} options={{ title: 'Courses', tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🎫</Text> }} />
       <ProTabs.Screen name="ProVehiclesTab" component={ProVehiclesScreen} options={{ title: 'Véhicules', tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🚗</Text> }} />
       <ProTabs.Screen name="ProPricingTab" component={ProPricingScreen} options={{ title: 'Tarifs', tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>💰</Text> }} />
@@ -209,6 +236,7 @@ function AgencyDriverTabs() {
         tabBarStyle: { height: 64, paddingBottom: 10, paddingTop: 8, borderTopColor: colors.line },
       }}
     >
+      <ProTabs.Screen name="DriverModeTab" component={DriverModeScreen} options={{ title: i18n.t('ride.driver.tab'), tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🟢</Text> }} />
       <ProTabs.Screen name="ProBookingsTab" component={ProBookingsScreen} options={{ title: 'Courses', tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🎫</Text> }} />
       <ProTabs.Screen name="ProProfileTab" component={ProProfileScreen} options={{ title: 'Profil', tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>👤</Text> }} />
     </ProTabs.Navigator>
@@ -235,10 +263,18 @@ function IndependentPendingStack() {
 
 export default function RootNavigator() {
   const { user, driverProfile, independentProfile, loading } = useAuth();
-  if (loading) return null;
+  const { ready: countryReady, needsSelection } = useCountry();
+  if (loading || !countryReady) return null;
 
   let content;
-  if (user) {
+  if (needsSelection) {
+    // Premier lancement : choix du pays avant toute chose
+    content = (
+      <OnboardingStack.Navigator screenOptions={{ headerShown: false }}>
+        <OnboardingStack.Screen name="CountrySelect" component={CountrySelectScreen} />
+      </OnboardingStack.Navigator>
+    );
+  } else if (user) {
     content = <MainTabs />;
   } else if (independentProfile) {
     // Tant que le dossier n'est pas validé par Raha (statut PENDING, ou

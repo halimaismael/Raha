@@ -3,10 +3,14 @@ import { View, Text, StyleSheet, FlatList, ActivityIndicator, Pressable } from '
 import { useFocusEffect } from '@react-navigation/native';
 import { colors, radius, typography } from '../../theme/colors';
 import { api } from '../../services/api';
+import { useCountry } from '../../context/CountryContext';
+import { useTranslation } from 'react-i18next';
 
 interface Notif { id: string; title: string; body: string; read: boolean; createdAt: string }
 
 export default function NotificationsScreen({ navigation }: any) {
+  const { t } = useTranslation();
+  const { formatDate } = useCountry();
   const [notifications, setNotifications] = useState<Notif[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -26,8 +30,8 @@ export default function NotificationsScreen({ navigation }: any) {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>‹ Retour</Text></Pressable>
-        <Text style={typography.display}>Notifications</Text>
+        <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>{t('screens.retour')}</Text></Pressable>
+        <Text style={typography.display}>{t('screens.notifications')}</Text>
       </View>
 
       {loading ? (
@@ -43,11 +47,11 @@ export default function NotificationsScreen({ navigation }: any) {
               <Text style={typography.h2}>{item.title}</Text>
               <Text style={typography.bodyMuted}>{item.body}</Text>
               <Text style={typography.caption}>
-                {new Date(item.createdAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                {formatDate(item.createdAt, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
               </Text>
             </Pressable>
           )}
-          ListEmptyComponent={<Text style={typography.bodyMuted}>Aucune notification pour le moment.</Text>}
+          ListEmptyComponent={<Text style={typography.bodyMuted}>{t('screens.aucuneNotificationPourLeMoment')}</Text>}
         />
       )}
     </View>

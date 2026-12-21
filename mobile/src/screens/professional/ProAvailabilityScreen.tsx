@@ -5,9 +5,11 @@ import { colors, radius, typography } from '../../theme/colors';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { DriverAvailabilityEntry } from '../../types';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 
-const DAY_LABELS = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
-const MONTH_NAMES = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+const DAY_LABELS = () => i18n.t('calendar.daysShort', { returnObjects: true }) as string[];
+const MONTH_NAMES = () => i18n.t('calendar.months', { returnObjects: true }) as string[];
 
 function nextNDays(n: number) {
   const days: Date[] = [];
@@ -26,6 +28,7 @@ function isoDay(d: Date) {
 }
 
 export default function ProAvailabilityScreen() {
+  const { t } = useTranslation();
   const { role } = useAuth();
   const endpoint = role === 'INDEPENDENT_DRIVER' ? '/independent-drivers/me/availability' : '/drivers/me/availability';
   const [entries, setEntries] = useState<DriverAvailabilityEntry[]>([]);
@@ -64,8 +67,8 @@ export default function ProAvailabilityScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={typography.display}>Mes disponibilités</Text>
-        <Text style={typography.bodyMuted}>Marquez les jours où vous n'êtes pas disponible. Par défaut, vous êtes visible tous les jours.</Text>
+        <Text style={typography.display}>{t('screens.mesDisponibilites')}</Text>
+        <Text style={typography.bodyMuted}>{t('screens.marquezLesJoursOuVousN')}</Text>
       </View>
 
       {loading ? (
@@ -80,11 +83,11 @@ export default function ProAvailabilityScreen() {
             return (
               <Pressable key={key} style={[styles.row, unavailable && styles.rowUnavailable]} onPress={() => toggleDay(d)} disabled={isBusy}>
                 <View>
-                  <Text style={styles.dayLabel}>{DAY_LABELS[d.getDay()]} {d.getDate()} {MONTH_NAMES[d.getMonth()]}</Text>
+                  <Text style={styles.dayLabel}>{DAY_LABELS()[d.getDay()]} {d.getDate()} {MONTH_NAMES()[d.getMonth()]}</Text>
                 </View>
                 <View style={[styles.statusPill, unavailable ? styles.statusPillOff : styles.statusPillOn]}>
                   <Text style={[styles.statusText, { color: unavailable ? colors.danger : colors.success }]}>
-                    {isBusy ? '...' : unavailable ? 'Indisponible' : 'Disponible'}
+                    {isBusy ? '...' : unavailable ? t('screens.indisponible') : t('screens.disponible')}
                   </Text>
                 </View>
               </Pressable>

@@ -9,6 +9,10 @@ const { Server } = require('socket.io');
 const prisma = require('./config/db');
 const { errorHandler } = require('./middleware/errorHandler');
 const { registerTrackingSocket } = require('./sockets/tracking.socket');
+const { registerRideSocket } = require('./sockets/ride.socket');
+const rideEvents = require('./services/ride/ride.events');
+const { startSweeper } = require('./services/ride/dispatch.service');
+const { countryContext } = require('./middleware/country');
 
 const authRoutes = require('./routes/auth.routes');
 const agencyRoutes = require('./routes/agency.routes');
@@ -22,6 +26,15 @@ const independentDriverRoutes = require('./routes/independentDriver.routes');
 const notificationRoutes = require('./routes/notification.routes');
 const mwanaRoutes = require('./routes/mwana.routes');
 const superAdminRoutes = require('./routes/superAdmin.routes');
+const countryRoutes = require('./routes/country.routes');
+const serviceRoutes = require('./routes/service.routes');
+const userRoutes = require('./routes/user.routes');
+// Courses à la demande (type Uber/Bolt)
+const rideRoutes = require('./routes/ride.routes');
+const fareRoutes = require('./routes/fare.routes');
+const promoRoutes = require('./routes/promo.routes');
+const sosRoutes = require('./routes/sos.routes');
+const shareRoutes = require('./routes/share.routes');
 
 const app = express();
 const server = http.createServer(app);
@@ -38,7 +51,17 @@ app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(morgan('dev'));
 
-app.get('/health', (req, res) => res.json({ status: 'ok', service: 'comoro-move-api' }));
+app.get('/health', (req, res) => res.json({ status: 'ok', service: 'raha-api' }));
+
+// Page publique de partage d'un trajet (lien envoyé par le passager)
+app.use('/share', shareRoutes);
+
+// Pays en contexte sur toutes les routes de l'API (req.country / req.countryId)
+app.use('/api', countryContext());
+
+app.use('/api/countries', countryRoutes);
+app.use('/api/services', serviceRoutes);
+app.use('/api/users', userRoutes);
 
 app.use('/api/auth', authRoutes);
 app.use('/api/agencies', agencyRoutes);
@@ -52,12 +75,20 @@ app.use('/api/independent-drivers', independentDriverRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/mwana-requests', mwanaRoutes);
 app.use('/api/super-admin', superAdminRoutes);
+app.use('/api/rides', rideRoutes);
+app.use('/api/fares', fareRoutes);
+app.use('/api/promos', promoRoutes);
+app.use('/api/sos', sosRoutes);
 
 app.use(errorHandler);
 
 registerTrackingSocket(io, prisma);
+registerRideSocket(io);
+rideEvents.setIo(io);
+// Attribution automatique des courses : délais de réponse et relances
+startSweeper();
 
 const PORT = process.env.PORT || 4000;
 server.listen(PORT, () => {
-  console.log(`🚐 Comoro Move API en écoute sur le port ${PORT}`);
+  console.log(`🚐 Maya API en écoute sur le port ${PORT}`);
 });

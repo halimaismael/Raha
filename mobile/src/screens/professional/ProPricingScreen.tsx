@@ -4,18 +4,23 @@ import { useFocusEffect } from '@react-navigation/native';
 import { colors, radius, typography } from '../../theme/colors';
 import { api } from '../../services/api';
 import { DriverPricing, PricingKind } from '../../types';
+import { useCountry } from '../../context/CountryContext';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 
-const KINDS: { key: PricingKind; label: string }[] = [
-  { key: 'MINIMUM', label: 'Tarif minimum' },
-  { key: 'PER_TRIP', label: 'Par trajet' },
-  { key: 'PER_KM', label: 'Par km' },
-  { key: 'FULL_DAY', label: 'Journée complète' },
-  { key: 'AIRPORT', label: 'Aéroport' },
-  { key: 'HOURLY', label: 'Par heure' },
-  { key: 'CUSTOM', label: 'Autre' },
-];
+const KINDS = (): { key: PricingKind; label: string }[] => ([
+  { key: 'MINIMUM', label: i18n.t('screens.tarifMinimum') },
+  { key: 'PER_TRIP', label: i18n.t('screens.parTrajet') },
+  { key: 'PER_KM', label: i18n.t('screens.parKm') },
+  { key: 'FULL_DAY', label: i18n.t('screens.journeeComplete') },
+  { key: 'AIRPORT', label: i18n.t('screens.aeroport') },
+  { key: 'HOURLY', label: i18n.t('screens.parHeure') },
+  { key: 'CUSTOM', label: i18n.t('screens.autre') },
+]);
 
 export default function ProPricingScreen() {
+  const { t } = useTranslation();
+  const { country, capital, formatMoney, toMinor } = useCountry();
   const [rules, setRules] = useState<DriverPricing[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
@@ -37,35 +42,35 @@ export default function ProPricingScreen() {
   }
 
   async function save() {
-    if (!amount) return Alert.alert('Montant requis', 'Indiquez un montant en KMF.');
+    if (!amount) return Alert.alert(t('screens.montantRequis'), t('screens.indiquezUnMontantEn', { v0: country.currency }));
     setSaving(true);
     try {
-      await api.post('/independent-drivers/me/pricing', { kind, amount: Number(amount), label: label || undefined });
+      await api.post('/independent-drivers/me/pricing', { kind, amount: toMinor(amount) ?? 0, label: label || undefined });
       setModalOpen(false);
       await load();
     } catch (err: any) {
-      Alert.alert('Erreur', err?.response?.data?.message || 'Impossible d\'enregistrer ce tarif.');
+      Alert.alert(t('screens.erreur'), err?.response?.data?.message || t('screens.impossibleDEnregistrerCeTarif'));
     } finally {
       setSaving(false);
     }
   }
 
   function confirmDelete(id: string) {
-    Alert.alert('Supprimer ce tarif ?', undefined, [
-      { text: 'Annuler', style: 'cancel' },
-      { text: 'Supprimer', style: 'destructive', onPress: async () => { await api.delete(`/independent-drivers/me/pricing/${id}`); load(); } },
+    Alert.alert(t('screens.supprimerCeTarif'), undefined, [
+      { text: t('screens.annuler'), style: 'cancel' },
+      { text: t('screens.supprimer'), style: 'destructive', onPress: async () => { await api.delete(`/independent-drivers/me/pricing/${id}`); load(); } },
     ]);
   }
 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={typography.display}>Mes tarifs</Text>
+        <Text style={typography.display}>{t('screens.mesTarifs')}</Text>
         <Pressable style={styles.addBtn} onPress={openCreate}>
-          <Text style={styles.addBtnText}>+ Ajouter</Text>
+          <Text style={styles.addBtnText}>{t('screens.ajouter')}</Text>
         </Pressable>
       </View>
-      <Text style={styles.subtitle}>Ces tarifs sont visibles par les usagers avant qu'ils ne vous réservent.</Text>
+      <Text style={styles.subtitle}>{t('screens.cesTarifsSontVisiblesParLes')}</Text>
 
       {loading ? (
         <ActivityIndicator style={{ marginTop: 40 }} color={colors.ocean} />
@@ -74,14 +79,14 @@ export default function ProPricingScreen() {
           data={rules}
           keyExtractor={(r) => r.id}
           contentContainerStyle={{ padding: 20 }}
-          ListEmptyComponent={<Text style={typography.bodyMuted}>Aucun tarif personnalisé pour le moment.</Text>}
+          ListEmptyComponent={<Text style={typography.bodyMuted}>{t('screens.aucunTarifPersonnalisePourLeMoment')}</Text>}
           renderItem={({ item }) => (
             <View style={styles.card}>
               <View style={{ flex: 1 }}>
-                <Text style={typography.h2}>{item.label || KINDS.find((k) => k.key === item.kind)?.label}</Text>
-                <Text style={styles.kindTag}>{KINDS.find((k) => k.key === item.kind)?.label}</Text>
+                <Text style={typography.h2}>{item.label || KINDS().find((k) => k.key === item.kind)?.label}</Text>
+                <Text style={styles.kindTag}>{KINDS().find((k) => k.key === item.kind)?.label}</Text>
               </View>
-              <Text style={styles.amount}>{item.amount.toLocaleString('fr-FR')} KMF</Text>
+              <Text style={styles.amount}>{formatMoney(item.amount, item.currency)}</Text>
               <Pressable style={styles.deleteBtn} onPress={() => confirmDelete(item.id)}>
                 <Text style={styles.deleteBtnText}>✕</Text>
               </Pressable>
@@ -93,26 +98,26 @@ export default function ProPricingScreen() {
       <Modal visible={modalOpen} animationType="slide" transparent onRequestClose={() => setModalOpen(false)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
-            <Text style={typography.h1}>Nouveau tarif</Text>
+            <Text style={typography.h1}>{t('screens.nouveauTarif')}</Text>
 
-            <Text style={styles.label}>Type de tarif</Text>
+            <Text style={styles.label}>{t('screens.typeDeTarif')}</Text>
             <View style={styles.typeGrid}>
-              {KINDS.map((k) => (
+              {KINDS().map((k) => (
                 <Pressable key={k.key} style={[styles.typePill, kind === k.key && styles.typePillActive]} onPress={() => setKind(k.key)}>
                   <Text style={[styles.typePillText, kind === k.key && styles.typePillTextActive]}>{k.label}</Text>
                 </Pressable>
               ))}
             </View>
 
-            <Text style={styles.label}>Nom (optionnel)</Text>
-            <TextInput style={styles.input} value={label} onChangeText={setLabel} placeholder="Ex : Trajet Moroni - Aéroport" placeholderTextColor={colors.slate} />
+            <Text style={styles.label}>{t('screens.nomOptionnel')}</Text>
+            <TextInput style={styles.input} value={label} onChangeText={setLabel} placeholder={t('screens.exTrajetAeroport', { v0: capital.name })} placeholderTextColor={colors.slate} />
 
-            <Text style={styles.label}>Montant (KMF)</Text>
+            <Text style={styles.label}>{t('screens.montant')}{country.currency})</Text>
             <TextInput style={styles.input} value={amount} onChangeText={setAmount} keyboardType="numeric" placeholder="10000" placeholderTextColor={colors.slate} />
 
             <View style={styles.modalActions}>
-              <Pressable style={styles.cancelBtn} onPress={() => setModalOpen(false)}><Text style={styles.cancelBtnText}>Annuler</Text></Pressable>
-              <Pressable style={styles.saveBtn} onPress={save} disabled={saving}><Text style={styles.saveBtnText}>{saving ? '...' : 'Enregistrer'}</Text></Pressable>
+              <Pressable style={styles.cancelBtn} onPress={() => setModalOpen(false)}><Text style={styles.cancelBtnText}>{t('screens.annuler')}</Text></Pressable>
+              <Pressable style={styles.saveBtn} onPress={save} disabled={saving}><Text style={styles.saveBtnText}>{saving ? '...' : t('screens.enregistrer')}</Text></Pressable>
             </View>
           </View>
         </View>

@@ -2,6 +2,15 @@ const prisma = require('../config/db');
 const { nextBookingReference } = require('../utils/professionalCode.util');
 const { findConflictingBooking } = require('../utils/availability.util');
 const { notifyUser, notifyAgency, notifyDriver, notifyIndependentDriver, broadcastBookingUpdate } = require('../utils/notify.util');
+const countryService = require('../services/country.service');
+const { formatMoney } = require('../utils/money');
+const { formatDateTime } = require('../utils/datetime');
+
+// Montant lisible d'une réservation, dans la devise de son pays (ex : "2 500 KMF", "25,00 €")
+async function bookingAmountLabel(booking) {
+  const country = await countryService.getCountry(booking.countryId);
+  return formatMoney(booking.totalPrice, booking.currency, country?.currencyDecimals ?? 0, country?.defaultLocale || 'fr');
+}
 
 const BOOKING_INCLUDE = {
   user: { select: { id: true, firstName: true, lastName: true, phone: true, avatarUrl: true } },
@@ -36,8 +45,8 @@ async function recordStatusEvent(bookingId, status, note) {
 function daysBetweenInclusive(startDate, endDate) {
   const start = new Date(startDate);
   const end = new Date(endDate);
-  const ms = Date.UTC(end.getFullYear(), end.getMonth(), end.getDate())
-    - Date.UTC(start.getFullYear(), start.getMonth(), start.getDate());
+  const ms = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate())
+    - Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate());
   return Math.round(ms / 86400000) + 1;
 }
 
@@ -129,6 +138,9 @@ async function createBooking(req, res, next) {
         data: {
           reference,
           userId,
+          // La réservation appartient au pays du véhicule, et se paie dans sa devise
+          countryId: vehicle.countryId,
+          currency: vehicle.currency,
           agencyId: isIndependent ? null : vehicle.agencyId,
           independentDriverId: isIndependent ? vehicle.independentDriverId : null,
           vehicleId,
@@ -168,6 +180,7 @@ async function createBooking(req, res, next) {
         data: {
           bookingId: created.id,
           amount: totalPrice,
+          currency: vehicle.currency,
           method: paymentMethod || 'CASH_ON_BOARD',
           status: 'PENDING',
         },
@@ -185,9 +198,11 @@ async function createBooking(req, res, next) {
     // l'usager ne parle directement à l'agence/au chauffeur, tout passe ici.
     try {
       const io = req.app.get('io');
-      const when = new Date(scheduledDate).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' });
+      // Date affichée dans le fuseau du pays (stockée en UTC), montant dans sa devise
+      const country = await countryService.getCountry(full.countryId);
+      const when = formatDateTime(scheduledDate, { timezone: country?.timezone, locale: country?.defaultLocale || 'fr' });
       const clientName = `${full.user.firstName} ${full.user.lastName}`;
-      const body = `${clientName} • ${full.vehicle.brand} ${full.vehicle.model} • ${when} • ${totalPrice} KMF`;
+      const body = `${clientName} • ${full.vehicle.brand} ${full.vehicle.model} • ${when} • ${await bookingAmountLabel(full)}`;
 
       if (isIndependent) {
         await notifyIndependentDriver(io, {
@@ -398,7 +413,7 @@ async function acceptBooking(req, res, next) {
     await notifyUser(io, {
       userId: updated.userId,
       title: '✅ Votre réservation est confirmée',
-      body: `${updated.agency ? `Agence : ${updated.agency.name}` : `Chauffeur : ${updated.independentDriver.firstName} ${updated.independentDriver.lastName}`} • ${updated.vehicle.brand} ${updated.vehicle.model} • ${updated.totalPrice} KMF`,
+      body: `${updated.agency ? `Agence : ${updated.agency.name}` : `Chauffeur : ${updated.independentDriver.firstName} ${updated.independentDriver.lastName}`} • ${updated.vehicle.brand} ${updated.vehicle.model} • ${await bookingAmountLabel(updated)}`,
       bookingId: updated.id,
       smsTo: updated.user.phone,
     });
@@ -476,7 +491,7 @@ async function assignDriver(req, res, next) {
     await notifyDriver(io, {
       driverId,
       title: '🔔 Nouvelle course attribuée',
-      body: `${updated.reference} • ${updated.pickupName || 'Départ'} → ${updated.dropoffName || 'Destination'} • ${updated.vehicle.brand} ${updated.vehicle.model} • ${updated.totalPrice} KMF`,
+      body: `${updated.reference} • ${updated.pickupName || 'Départ'} → ${updated.dropoffName || 'Destination'} • ${updated.vehicle.brand} ${updated.vehicle.model} • ${await bookingAmountLabel(updated)}`,
       bookingId: updated.id,
       smsTo: driver.phone,
     });
@@ -502,7 +517,7 @@ const STATUS_MESSAGES = {
   DRIVER_ARRIVING: 'Votre chauffeur est en route.',
   DRIVER_ARRIVED: 'Votre chauffeur est arrivé au point de rendez-vous.',
   TRIP_STARTED: 'Votre trajet a commencé. Bon voyage !',
-  COMPLETED: 'Votre trajet est terminé. Merci d\'avoir voyagé avec Raha.',
+  COMPLETED: 'Votre trajet est terminé. Merci d\'avoir voyagé avec Maya.',
   CANCELLED: 'Votre réservation a été annulée par le professionnel.',
 };
 

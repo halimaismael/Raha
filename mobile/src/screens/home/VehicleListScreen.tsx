@@ -3,11 +3,16 @@ import { View, Text, StyleSheet, FlatList, ActivityIndicator, Pressable, Image }
 import { colors, radius, typography } from '../../theme/colors';
 import { api } from '../../services/api';
 import { Vehicle } from '../../types';
+import { useCountry } from '../../context/CountryContext';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 
-const TYPE_LABELS: Record<string, string> = { BUS: 'Bus', TAXI: 'Taxi', VOITURE: 'Voiture', CAMION: 'Camion' };
+const TYPE_LABELS = (): Record<string, string> => ({ BUS: i18n.t('screens.bus'), TAXI: i18n.t('screens.taxi'), VOITURE: i18n.t('screens.voiture'), CAMION: i18n.t('screens.camion') });
 const TYPE_ICONS: Record<string, string> = { BUS: '🚌', TAXI: '🚕', VOITURE: '🚗', CAMION: '🚚' };
 
 export default function VehicleListScreen({ route, navigation }: any) {
+  const { t } = useTranslation();
+  const { formatMoney } = useCountry();
   const { agencyId, agencyName, type, purpose } = route.params || {};
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [loading, setLoading] = useState(true);
@@ -28,9 +33,9 @@ export default function VehicleListScreen({ route, navigation }: any) {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>‹ Retour</Text></Pressable>
-        <Text style={typography.display}>{agencyName || 'Véhicules'}</Text>
-        <Text style={typography.bodyMuted}>Choisissez un véhicule à réserver</Text>
+        <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>{t('screens.retour')}</Text></Pressable>
+        <Text style={typography.display}>{agencyName || t('screens.vehicules')}</Text>
+        <Text style={typography.bodyMuted}>{t('screens.choisissezUnVehiculeAReserver')}</Text>
       </View>
 
       {loading ? (
@@ -47,17 +52,17 @@ export default function VehicleListScreen({ route, navigation }: any) {
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={typography.h2}>{item.brand} {item.model}</Text>
-                <Text style={typography.bodyMuted}>{TYPE_LABELS[item.type]} · {item.seatCapacity} places</Text>
+                <Text style={typography.bodyMuted}>{TYPE_LABELS()[item.type]} · {item.seatCapacity}{' '}{t('screens.places')}</Text>
                 <View style={styles.featuresRow}>
                   {item.features?.slice(0, 3).map((f) => (
                     <View key={f} style={styles.featureTag}><Text style={styles.featureText}>{f}</Text></View>
                   ))}
                 </View>
               </View>
-              <Text style={styles.price}>{item.basePrice.toLocaleString('fr-FR')}{'\n'}KMF</Text>
+              <Text style={styles.price}>{formatMoney(item.basePrice, item.currency)}</Text>
             </Pressable>
           )}
-          ListEmptyComponent={<Text style={typography.bodyMuted}>Aucun véhicule disponible pour ce filtre.</Text>}
+          ListEmptyComponent={<Text style={typography.bodyMuted}>{t('screens.aucunVehiculeDisponiblePourCeFiltre')}</Text>}
         />
       )}
     </View>

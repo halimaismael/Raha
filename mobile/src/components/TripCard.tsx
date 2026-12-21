@@ -2,18 +2,23 @@ import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { colors, radius, typography } from '../theme/colors';
 import { Trip } from '../types';
+import { useCountry } from '../context/CountryContext';
+import { useTranslation } from 'react-i18next';
 
 export default function TripCard({ trip, onPress }: { trip: Trip; onPress: () => void }) {
+  const { t } = useTranslation();
+  const { formatMoney, formatDate, formatTime } = useCountry();
   const dep = new Date(trip.departureTime);
-  const time = dep.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-  const date = dep.toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: 'short' });
+  // Heure affichée dans le fuseau du pays, prix dans sa devise
+  const time = formatTime(dep);
+  const date = formatDate(dep, { weekday: 'short', day: '2-digit', month: 'short' });
   const seatsLeft = trip.totalSeats - trip.bookedSeats;
 
   return (
     <Pressable style={styles.card} onPress={onPress}>
       <View style={styles.rowBetween}>
         <Text style={styles.agencyName}>{trip.agency.name}</Text>
-        <Text style={styles.price}>{trip.pricePerSeat.toLocaleString('fr-FR')} KMF</Text>
+        <Text style={styles.price}>{formatMoney(trip.pricePerSeat, trip.currency)}</Text>
       </View>
 
       <View style={styles.routeRow}>
@@ -31,7 +36,7 @@ export default function TripCard({ trip, onPress }: { trip: Trip; onPress: () =>
       <View style={styles.footer}>
         <Text style={typography.caption}>{date} · {time}</Text>
         <Text style={[typography.caption, seatsLeft <= 3 && { color: colors.danger, fontWeight: '700' }]}>
-          {seatsLeft > 0 ? `${seatsLeft} places restantes` : 'Complet'}
+          {seatsLeft > 0 ? t('screens.placesRestantes', { v0: seatsLeft }) : t('screens.complet')}
         </Text>
       </View>
     </Pressable>

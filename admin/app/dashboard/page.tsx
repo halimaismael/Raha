@@ -5,6 +5,7 @@ import Badge, { BadgeTone } from '../../components/Badge';
 import { api } from '../../lib/api';
 import { getAgencySocket } from '../../lib/socket';
 import { useAuth } from '../../context/AuthContext';
+import { formatMoney } from '../../lib/country';
 import { IconVan, IconUser, IconRoute, IconTicket } from '../../components/Icons';
 
 interface AgencyStats {
@@ -21,7 +22,7 @@ const BOOKING_STATUS_TONE: Record<string, BadgeTone> = {
 };
 
 export default function DashboardPage() {
-  const { admin } = useAuth();
+  const { admin, country } = useAuth();
   const [stats, setStats] = useState<AgencyStats | null>(null);
   const [recentBookings, setRecentBookings] = useState<any[]>([]);
 
@@ -88,7 +89,7 @@ export default function DashboardPage() {
                   <td className="py-3 font-semibold">{b.reference}</td>
                   <td className="py-3">{b.user?.firstName} {b.user?.lastName}</td>
                   <td className="py-3">{b.vehicle?.brand} {b.vehicle?.model}</td>
-                  <td className="py-3">{b.totalPrice.toLocaleString('fr-FR')} KMF</td>
+                  <td className="py-3">{formatMoney(b.totalPrice, country, (b as any).currency)}</td>
                   <td className="py-3">
                     <Badge label={BOOKING_STATUS_LABELS[b.status] ?? b.status} tone={BOOKING_STATUS_TONE[b.status] ?? 'neutral'} />
                   </td>

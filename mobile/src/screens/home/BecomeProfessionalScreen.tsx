@@ -2,13 +2,16 @@ import React, { useMemo, useState } from 'react';
 import { View, Text, TextInput, StyleSheet, Pressable, ScrollView, ActivityIndicator } from 'react-native';
 import { colors, radius, typography } from '../../theme/colors';
 import { api } from '../../services/api';
+import { useCountry } from '../../context/CountryContext';
+import PhoneInput from '../../components/PhoneInput';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 
-const CITIES = ['Moroni', 'Mitsamiouli', 'Foumbouni', 'Mbéni', 'Ouzioini', 'Mitsoudjé', 'Dembéni'];
 const LICENSE_TYPES = ['VOITURE', 'BUS', 'CAMION'] as const;
-const LICENSE_TYPE_LABELS: Record<string, string> = { VOITURE: 'Voiture', BUS: 'Bus', CAMION: 'Camion' };
+const LICENSE_TYPE_LABELS = (): Record<string, string> => ({ VOITURE: i18n.t('screens.voiture'), BUS: i18n.t('screens.bus'), CAMION: i18n.t('screens.camion') });
 const TIME_SLOTS = ['08:00', '09:00', '10:00', '11:00', '14:00', '15:00', '16:00'];
-const DAY_NAMES = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
-const MONTH_SHORT = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
+const DAY_NAMES = () => i18n.t('calendar.daysShort', { returnObjects: true }) as string[];
+const MONTH_SHORT = () => i18n.t('calendar.monthsShort', { returnObjects: true }) as string[];
 
 function buildNextDays(count: number) {
   const days: Date[] = [];
@@ -22,9 +25,13 @@ function buildNextDays(count: number) {
 }
 
 export default function BecomeProfessionalScreen({ navigation }: any) {
+  const { t } = useTranslation();
+  // Villes proposées : celles du pays choisi dans l'app
+  const { country } = useCountry();
+  const CITIES = country.cities.map((c) => c.name);
   const [type, setType] = useState<'AGENCE' | 'PARTICULIER'>('PARTICULIER');
   const [agencyName, setAgencyName] = useState('');
-  const [city, setCity] = useState(CITIES[0]);
+  const [city, setCity] = useState(CITIES[0] || '');
   const [phone, setPhone] = useState('');
   const [adminName, setAdminName] = useState('');
   const [adminEmail, setAdminEmail] = useState('');
@@ -45,11 +52,11 @@ export default function BecomeProfessionalScreen({ navigation }: any) {
 
   async function handleSubmit() {
     if (!agencyName || !phone || !adminName || !adminEmail || !password) {
-      setError('Merci de remplir tous les champs obligatoires.');
+      setError(t('screens.merciDeRemplirTousLesChamps2'));
       return;
     }
     if (type === 'PARTICULIER' && (!selectedDay || !selectedTime)) {
-      setError('Merci de choisir un jour et une heure de rendez-vous.');
+      setError(t('screens.merciDeChoisirUnJourEt'));
       return;
     }
     setError('');
@@ -64,11 +71,12 @@ export default function BecomeProfessionalScreen({ navigation }: any) {
       }
       const { data } = await api.post('/auth/agencies/register', {
         type, agencyName, city, phone, adminName, adminEmail, password,
+        countryId: country.id,
         ...(type === 'PARTICULIER' ? { licenseB, licenseType, ownsVehicle, appointmentDate } : {}),
       });
-      setSuccess(data?.message || 'Votre demande a bien été envoyée.');
+      setSuccess(data?.message || t('screens.votreDemandeABienEteEnvoyee'));
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Envoi impossible pour le moment, réessayez.');
+      setError(err?.response?.data?.message || t('screens.envoiImpossiblePourLeMomentReessayez'));
     } finally {
       setLoading(false);
     }
@@ -78,10 +86,10 @@ export default function BecomeProfessionalScreen({ navigation }: any) {
     return (
       <View style={styles.successContainer}>
         <View style={styles.successBadge}><Text style={{ fontSize: 30 }}>✅</Text></View>
-        <Text style={styles.successTitle}>Demande envoyée</Text>
+        <Text style={styles.successTitle}>{t('screens.demandeEnvoyee')}</Text>
         <Text style={styles.successText}>{success}</Text>
         <Pressable style={styles.primaryBtn} onPress={() => navigation.goBack()}>
-          <Text style={styles.primaryBtnText}>Retour à l'accueil</Text>
+          <Text style={styles.primaryBtnText}>{t('screens.retourALAccueil')}</Text>
         </Pressable>
       </View>
     );
@@ -89,12 +97,10 @@ export default function BecomeProfessionalScreen({ navigation }: any) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ padding: 24, paddingTop: 60, paddingBottom: 60 }}>
-      <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>‹ Retour</Text></Pressable>
+      <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>{t('screens.retour')}</Text></Pressable>
 
-      <Text style={typography.display}>Devenir Professionnel</Text>
-      <Text style={styles.intro}>
-        Rejoignez le réseau Raha : mettez vos véhicules à disposition des usagers et développez votre activité
-        partout en Grande Comore.
+      <Text style={typography.display}>{t('screens.devenirProfessionnel')}</Text>
+      <Text style={styles.intro}>{t('screens.rejoignezLeReseauRahaMettezVos')}{country.flag} {country.name}).
       </Text>
 
       <View style={styles.typeRow}>
@@ -103,25 +109,25 @@ export default function BecomeProfessionalScreen({ navigation }: any) {
           onPress={() => setType('PARTICULIER')}
         >
           <Text style={styles.typeIcon}>🚘</Text>
-          <Text style={[styles.typeLabel, type === 'PARTICULIER' && styles.typeLabelActive]}>Particulier</Text>
-          <Text style={styles.typeHint}>Je mets ma propre voiture à disposition</Text>
+          <Text style={[styles.typeLabel, type === 'PARTICULIER' && styles.typeLabelActive]}>{t('screens.particulier2')}</Text>
+          <Text style={styles.typeHint}>{t('screens.jeMetsMaPropreVoitureA')}</Text>
         </Pressable>
         <Pressable
           style={[styles.typeCard, type === 'AGENCE' && styles.typeCardActive]}
           onPress={() => setType('AGENCE')}
         >
           <Text style={styles.typeIcon}>🏢</Text>
-          <Text style={[styles.typeLabel, type === 'AGENCE' && styles.typeLabelActive]}>Agence</Text>
-          <Text style={styles.typeHint}>Société avec une flotte de bus, taxis ou camions</Text>
+          <Text style={[styles.typeLabel, type === 'AGENCE' && styles.typeLabelActive]}>{t('screens.agence2')}</Text>
+          <Text style={styles.typeHint}>{t('screens.societeAvecUneFlotteDeBus')}</Text>
         </Pressable>
       </View>
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
-      <Text style={styles.label}>{type === 'AGENCE' ? "Nom de l'agence" : 'Votre nom / nom commercial'}</Text>
+      <Text style={styles.label}>{type === 'AGENCE' ? t('screens.nomDeLAgence') : t('screens.votreNomNomCommercial')}</Text>
       <TextInput style={styles.input} value={agencyName} onChangeText={setAgencyName} placeholder={type === 'AGENCE' ? 'Transport Karthala Express' : 'Ali Mohamed'} placeholderTextColor={colors.slate} />
 
-      <Text style={styles.label}>Ville</Text>
+      <Text style={styles.label}>{t('screens.ville')}</Text>
       <View style={styles.wrapRow}>
         {CITIES.map((c) => (
           <Pressable key={c} style={[styles.pill, city === c && styles.pillActive]} onPress={() => setCity(c)}>
@@ -130,56 +136,56 @@ export default function BecomeProfessionalScreen({ navigation }: any) {
         ))}
       </View>
 
-      <Text style={styles.label}>Téléphone</Text>
-      <TextInput style={styles.input} value={phone} onChangeText={setPhone} placeholder="+269 3XX XX XX" keyboardType="phone-pad" placeholderTextColor={colors.slate} />
+      <Text style={styles.label}>{t('screens.telephone')}</Text>
+      <PhoneInput value={phone} onChange={(v) => setPhone(v)} />
 
       {type === 'PARTICULIER' && (
         <View style={styles.driverSection}>
-          <Text style={styles.sectionTitle}>Votre profil de conducteur</Text>
+          <Text style={styles.sectionTitle}>{t('screens.votreProfilDeConducteur')}</Text>
 
-          <Text style={styles.label}>Avez-vous le permis de conduire (catégorie B) ?</Text>
+          <Text style={styles.label}>{t('screens.avezVousLePermisDeConduire')}</Text>
           <View style={styles.wrapRow}>
             <Pressable style={[styles.pill, licenseB === true && styles.pillActive]} onPress={() => setLicenseB(true)}>
-              <Text style={[styles.pillText, licenseB === true && styles.pillTextActive]}>Oui</Text>
+              <Text style={[styles.pillText, licenseB === true && styles.pillTextActive]}>{t('screens.oui')}</Text>
             </Pressable>
             <Pressable style={[styles.pill, licenseB === false && styles.pillActive]} onPress={() => { setLicenseB(false); setLicenseType(null); }}>
-              <Text style={[styles.pillText, licenseB === false && styles.pillTextActive]}>Non</Text>
+              <Text style={[styles.pillText, licenseB === false && styles.pillTextActive]}>{t('screens.non')}</Text>
             </Pressable>
           </View>
 
           {licenseB === true && (
             <>
-              <Text style={styles.label}>Quel type de permis possédez-vous ?</Text>
+              <Text style={styles.label}>{t('screens.quelTypeDePermisPossedezVous')}</Text>
               <View style={styles.wrapRow}>
                 {LICENSE_TYPES.map((lt) => (
                   <Pressable key={lt} style={[styles.pill, licenseType === lt && styles.pillActive]} onPress={() => setLicenseType(lt)}>
-                    <Text style={[styles.pillText, licenseType === lt && styles.pillTextActive]}>{LICENSE_TYPE_LABELS[lt]}</Text>
+                    <Text style={[styles.pillText, licenseType === lt && styles.pillTextActive]}>{LICENSE_TYPE_LABELS()[lt]}</Text>
                   </Pressable>
                 ))}
               </View>
             </>
           )}
 
-          <Text style={styles.label}>Possédez-vous déjà un véhicule ?</Text>
+          <Text style={styles.label}>{t('screens.possedezVousDejaUnVehicule')}</Text>
           <View style={styles.wrapRow}>
             <Pressable style={[styles.pill, ownsVehicle === true && styles.pillActive]} onPress={() => setOwnsVehicle(true)}>
-              <Text style={[styles.pillText, ownsVehicle === true && styles.pillTextActive]}>Oui</Text>
+              <Text style={[styles.pillText, ownsVehicle === true && styles.pillTextActive]}>{t('screens.oui')}</Text>
             </Pressable>
             <Pressable style={[styles.pill, ownsVehicle === false && styles.pillActive]} onPress={() => setOwnsVehicle(false)}>
-              <Text style={[styles.pillText, ownsVehicle === false && styles.pillTextActive]}>Non</Text>
+              <Text style={[styles.pillText, ownsVehicle === false && styles.pillTextActive]}>{t('screens.non')}</Text>
             </Pressable>
           </View>
 
-          <Text style={styles.sectionTitle}>Prendre rendez-vous</Text>
-          <Text style={styles.bodyMuted}>Choisissez un jour et une heure pour finaliser votre dossier avec notre équipe.</Text>
+          <Text style={styles.sectionTitle}>{t('screens.prendreRendezVous')}</Text>
+          <Text style={styles.bodyMuted}>{t('screens.choisissezUnJourEtUneHeure')}</Text>
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }} contentContainerStyle={{ gap: 8 }}>
             {nextDays.map((d) => {
               const active = selectedDay?.toDateString() === d.toDateString();
               return (
                 <Pressable key={d.toISOString()} style={[styles.dayPill, active && styles.pillActive]} onPress={() => setSelectedDay(d)}>
-                  <Text style={[styles.dayPillWeekday, active && styles.pillTextActive]}>{DAY_NAMES[d.getDay()]}</Text>
-                  <Text style={[styles.dayPillDate, active && styles.pillTextActive]}>{d.getDate()} {MONTH_SHORT[d.getMonth()]}</Text>
+                  <Text style={[styles.dayPillWeekday, active && styles.pillTextActive]}>{DAY_NAMES()[d.getDay()]}</Text>
+                  <Text style={[styles.dayPillDate, active && styles.pillTextActive]}>{d.getDate()} {MONTH_SHORT()[d.getMonth()]}</Text>
                 </Pressable>
               );
             })}
@@ -195,17 +201,17 @@ export default function BecomeProfessionalScreen({ navigation }: any) {
         </View>
       )}
 
-      <Text style={styles.label}>Votre nom complet</Text>
+      <Text style={styles.label}>{t('screens.votreNomComplet')}</Text>
       <TextInput style={styles.input} value={adminName} onChangeText={setAdminName} placeholderTextColor={colors.slate} />
 
-      <Text style={styles.label}>Email de connexion</Text>
+      <Text style={styles.label}>{t('screens.emailDeConnexion')}</Text>
       <TextInput style={styles.input} value={adminEmail} onChangeText={setAdminEmail} autoCapitalize="none" keyboardType="email-address" placeholderTextColor={colors.slate} />
 
-      <Text style={styles.label}>Mot de passe</Text>
+      <Text style={styles.label}>{t('screens.motDePasse')}</Text>
       <TextInput style={styles.input} value={password} onChangeText={setPassword} secureTextEntry placeholderTextColor={colors.slate} />
 
       <Pressable style={styles.primaryBtn} onPress={handleSubmit} disabled={loading}>
-        {loading ? <ActivityIndicator color={colors.white} /> : <Text style={styles.primaryBtnText}>Envoyer ma demande</Text>}
+        {loading ? <ActivityIndicator color={colors.white} /> : <Text style={styles.primaryBtnText}>{t('screens.envoyerMaDemande')}</Text>}
       </Pressable>
     </ScrollView>
   );

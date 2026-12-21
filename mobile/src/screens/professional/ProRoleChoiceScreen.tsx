@@ -1,18 +1,20 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { colors, radius, typography } from '../../theme/colors';
+import { useTranslation } from 'react-i18next';
 
 export default function ProRoleChoiceScreen({ navigation }: any) {
+  const { t } = useTranslation();
   return (
     <View style={styles.container}>
-      <Text style={styles.h1}>Espace professionnel</Text>
-      <Text style={styles.bodyMuted}>Choisissez votre profil pour accéder à votre espace Raha.</Text>
+      <Text style={styles.h1}>{t('screens.espaceProfessionnel')}</Text>
+      <Text style={styles.bodyMuted}>{t('screens.choisissezVotreProfilPourAccederA')}</Text>
 
       <Pressable style={styles.card} onPress={() => navigation.navigate('ProIndependentAuth')}>
         <Text style={styles.icon}>🧍</Text>
         <View style={{ flex: 1 }}>
-          <Text style={styles.title}>Chauffeur indépendant</Text>
-          <Text style={styles.sub}>Je gère mon propre véhicule, mes tarifs et mes disponibilités</Text>
+          <Text style={styles.title}>{t('screens.chauffeurIndependant')}</Text>
+          <Text style={styles.sub}>{t('screens.jeGereMonPropreVehiculeMes')}</Text>
         </View>
         <Text style={styles.chevron}>›</Text>
       </Pressable>
@@ -20,8 +22,8 @@ export default function ProRoleChoiceScreen({ navigation }: any) {
       <Pressable style={styles.card} onPress={() => navigation.navigate('ProAgencyDriverLogin')}>
         <Text style={styles.icon}>🪪</Text>
         <View style={{ flex: 1 }}>
-          <Text style={styles.title}>Chauffeur d'agence</Text>
-          <Text style={styles.sub}>Mon compte a été créé et activé par mon agence</Text>
+          <Text style={styles.title}>{t('screens.chauffeurDAgence')}</Text>
+          <Text style={styles.sub}>{t('screens.monCompteAEteCreeEt')}</Text>
         </View>
         <Text style={styles.chevron}>›</Text>
       </Pressable>
@@ -29,14 +31,14 @@ export default function ProRoleChoiceScreen({ navigation }: any) {
       <Pressable style={styles.card} onPress={() => navigation.navigate('BecomeProfessional')}>
         <Text style={styles.icon}>🏢</Text>
         <View style={{ flex: 1 }}>
-          <Text style={styles.title}>Agence de transport</Text>
-          <Text style={styles.sub}>Je souhaite inscrire mon agence sur la plateforme Raha</Text>
+          <Text style={styles.title}>{t('screens.agenceDeTransport')}</Text>
+          <Text style={styles.sub}>{t('screens.jeSouhaiteInscrireMonAgenceSur')}</Text>
         </View>
         <Text style={styles.chevron}>›</Text>
       </Pressable>
 
       <Pressable onPress={() => navigation.navigate('Welcome')}>
-        <Text style={styles.backLink}>‹ Ce n'est pas moi</Text>
+        <Text style={styles.backLink}>{t('screens.ceNEstPasMoi')}</Text>
       </Pressable>
     </View>
   );

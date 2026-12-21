@@ -1,4 +1,6 @@
 const prisma = require('../config/db');
+const { dayBoundsInTimezone } = require('../utils/datetime');
+const { parseAmount } = require('../utils/money');
 
 // GET /api/trips/search?origin=Moroni&destination=Mitsamiouli&date=2026-08-10&type=BUS
 // (public - recherche façon Uber pour l'app mobile)
@@ -6,15 +8,19 @@ async function searchTrips(req, res, next) {
   try {
     const { origin, destination, date, type } = req.query;
 
-    const dayStart = date ? new Date(date) : null;
-    const dayEnd = date ? new Date(new Date(date).setHours(23, 59, 59, 999)) : null;
+    // "date" est un jour (YYYY-MM-DD) vu dans le fuseau du pays ; les dates
+    // étant stockées en UTC, on convertit ce jour en bornes UTC.
+    const bounds = date ? dayBoundsInTimezone(date, req.country?.timezone || 'UTC') : null;
+    const dayStart = bounds ? bounds.start : null;
+    const dayEnd = bounds ? bounds.end : null;
 
     const trips = await prisma.trip.findMany({
       where: {
         status: 'SCHEDULED',
+        countryId: req.countryId,
         ...(origin ? { originName: { contains: origin, mode: 'insensitive' } } : {}),
         ...(destination ? { destinationName: { contains: destination, mode: 'insensitive' } } : {}),
-        ...(date ? { departureTime: { gte: dayStart, lte: dayEnd } } : { departureTime: { gte: new Date() } }),
+        ...(bounds ? { departureTime: { gte: dayStart, lte: dayEnd } } : { departureTime: { gte: new Date() } }),
         ...(type ? { vehicle: { type } } : {}),
       },
       include: {
@@ -68,9 +74,12 @@ async function createTrip(req, res, next) {
       return res.status(404).json({ message: "Véhicule introuvable pour cette agence" });
     }
 
+    // Le trajet hérite du pays et de la devise du véhicule (donc de l'agence)
     const trip = await prisma.trip.create({
       data: {
         agencyId: req.auth.agencyId,
+        countryId: vehicle.countryId,
+        currency: vehicle.currency,
         vehicleId,
         driverId: driverId || null,
         originName, originLat: Number(originLat), originLng: Number(originLng),
@@ -78,7 +87,7 @@ async function createTrip(req, res, next) {
         departureTime: new Date(departureTime),
         estimatedArrival: estimatedArrival ? new Date(estimatedArrival) : null,
         distanceKm: distanceKm ? Number(distanceKm) : null,
-        pricePerSeat: Number(pricePerSeat),
+        pricePerSeat: parseAmount(pricePerSeat),
         totalSeats: vehicle.seatCapacity,
       },
     });

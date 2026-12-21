@@ -1,26 +1,28 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { colors, radius, typography } from '../../theme/colors';
+import { useTranslation } from 'react-i18next';
 
 // Étape "Agence / Particulier" spécifique à la location de voiture — distincte
 // de ChooseProviderScreen (qui sert au flux trajet avec chauffeur) car ici
 // l'usager ne choisit pas un chauffeur mais un propriétaire de véhicule.
 export default function RentalProviderChoiceScreen({ navigation }: any) {
+  const { t } = useTranslation();
   function choose(ownerType?: 'AGENCE' | 'PARTICULIER') {
     navigation.navigate('RentalFilters', { ownerType });
   }
 
   return (
     <View style={styles.container}>
-      <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>‹ Retour</Text></Pressable>
-      <Text style={typography.display}>Louer auprès de qui ?</Text>
-      <Text style={typography.bodyMuted}>Choisissez une agence ou un particulier pour louer votre véhicule.</Text>
+      <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>{t('screens.retour')}</Text></Pressable>
+      <Text style={typography.display}>{t('screens.louerAupresDeQui')}</Text>
+      <Text style={typography.bodyMuted}>{t('screens.choisissezUneAgenceOuUnParticulier2')}</Text>
 
       <Pressable style={styles.card} onPress={() => choose('AGENCE')}>
         <Text style={styles.icon}>🏢</Text>
         <View style={{ flex: 1 }}>
-          <Text style={typography.h1}>Une agence</Text>
-          <Text style={typography.bodyMuted}>Véhicules professionnels, contrat de location</Text>
+          <Text style={typography.h1}>{t('screens.uneAgence')}</Text>
+          <Text style={typography.bodyMuted}>{t('screens.vehiculesProfessionnelsContratDeLocation')}</Text>
         </View>
         <Text style={styles.chevron}>›</Text>
       </Pressable>
@@ -28,14 +30,14 @@ export default function RentalProviderChoiceScreen({ navigation }: any) {
       <Pressable style={styles.card} onPress={() => choose('PARTICULIER')}>
         <Text style={styles.icon}>🚗</Text>
         <View style={{ flex: 1 }}>
-          <Text style={typography.h1}>Un particulier</Text>
-          <Text style={typography.bodyMuted}>Véhicules mis en location par des particuliers</Text>
+          <Text style={typography.h1}>{t('screens.unParticulier')}</Text>
+          <Text style={typography.bodyMuted}>{t('screens.vehiculesMisEnLocationParDes')}</Text>
         </View>
         <Text style={styles.chevron}>›</Text>
       </Pressable>
 
       <Pressable style={styles.cardAll} onPress={() => choose(undefined)}>
-        <Text style={styles.allText}>Voir toutes les options (agences + particuliers)</Text>
+        <Text style={styles.allText}>{t('screens.voirToutesLesOptionsAgencesParticuliers')}</Text>
       </Pressable>
     </View>
   );

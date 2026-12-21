@@ -4,27 +4,30 @@ import { useFocusEffect } from '@react-navigation/native';
 import { colors, radius, typography } from '../../theme/colors';
 import { api } from '../../services/api';
 import { Booking } from '../../types';
+import { useCountry } from '../../context/CountryContext';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 
 // Statuts pour lesquels le professionnel a accepté la réservation — c'est à
 // partir de là que le numéro devient visible et que le message obligatoire
 // au chauffeur doit être envoyé (voir booking.controller.js côté serveur).
 const ACCEPTED_STATUSES = ['CONFIRMED', 'DRIVER_ASSIGNED', 'DRIVER_ARRIVING', 'DRIVER_ARRIVED', 'TRIP_STARTED', 'COMPLETED'];
 
-const STATUS_LABELS: Record<string, string> = {
-  PENDING: 'En attente', CONFIRMED: 'Confirmée', ONGOING: 'En cours', COMPLETED: 'Terminée', CANCELLED: 'Annulée',
-};
+const STATUS_LABELS = (): Record<string, string> => ({
+  PENDING: i18n.t('screens.enAttente'), CONFIRMED: i18n.t('screens.confirmee'), ONGOING: i18n.t('screens.enCours'), COMPLETED: i18n.t('screens.terminee'), CANCELLED: i18n.t('screens.annulee'),
+});
 const STATUS_COLORS: Record<string, string> = {
   PENDING: colors.ylang, CONFIRMED: colors.lagoon, ONGOING: colors.ocean, COMPLETED: colors.success, CANCELLED: colors.danger,
 };
 
-const FILTERS = [
-  { key: 'ALL', label: 'Toutes' },
-  { key: 'PENDING', label: 'En attente' },
-  { key: 'CONFIRMED', label: 'Confirmées' },
-  { key: 'SORTIES', label: 'Sorties planifiées' },
-];
+const FILTERS = () => ([
+  { key: 'ALL', label: i18n.t('screens.toutes') },
+  { key: 'PENDING', label: i18n.t('screens.enAttente') },
+  { key: 'CONFIRMED', label: i18n.t('screens.confirmees') },
+  { key: 'SORTIES', label: i18n.t('screens.sortiesPlanifiees') },
+]);
 
-const MONTH_NAMES = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+const MONTH_NAMES = () => i18n.t('calendar.months', { returnObjects: true }) as string[];
 const WEEKDAY_LABELS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
 function buildMonthGrid(year: number, month: number) {
@@ -38,6 +41,7 @@ function buildMonthGrid(year: number, month: number) {
 }
 
 export default function MyBookingsScreen({ navigation }: any) {
+  const { t } = useTranslation();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('ALL');
@@ -65,7 +69,7 @@ export default function MyBookingsScreen({ navigation }: any) {
       setMessageText('');
       await load();
     } catch (err: any) {
-      Alert.alert('Envoi impossible', err?.response?.data?.message || 'Réessayez.');
+      Alert.alert(t('screens.envoiImpossible'), err?.response?.data?.message || t('screens.reessayez'));
     } finally {
       setSendingMessage(false);
     }
@@ -103,11 +107,11 @@ export default function MyBookingsScreen({ navigation }: any) {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={typography.display}>Mes réservations</Text>
+        <Text style={typography.display}>{t('screens.mesReservations')}</Text>
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filtersRow}>
-        {FILTERS.map((f) => (
+        {FILTERS().map((f) => (
           <Pressable key={f.key} style={[styles.filterPill, filter === f.key && styles.filterPillActive]} onPress={() => setFilter(f.key)}>
             <Text style={[styles.filterText, filter === f.key && styles.filterTextActive]}>{f.label}</Text>
           </Pressable>
@@ -119,14 +123,14 @@ export default function MyBookingsScreen({ navigation }: any) {
       ) : bookings.length === 0 ? (
         <View style={styles.emptyAll}>
           <Image source={require('../../../assets/logo-mark.png')} style={styles.emptyLogo} resizeMode="contain" />
-          <Text style={styles.emptyText}>Vous n'avez aucune réservation pour le moment.</Text>
+          <Text style={styles.emptyText}>{t('screens.vousNAvezAucuneReservationPour')}</Text>
         </View>
       ) : filter === 'SORTIES' ? (
         <ScrollView contentContainerStyle={{ padding: 20 }}>
           <View style={styles.calendarCard}>
             <View style={styles.calendarHeader}>
               <Pressable onPress={() => changeMonth(-1)}><Text style={styles.calendarNav}>‹</Text></Pressable>
-              <Text style={styles.calendarMonth}>{MONTH_NAMES[viewMonth]} {viewYear}</Text>
+              <Text style={styles.calendarMonth}>{MONTH_NAMES()[viewMonth]} {viewYear}</Text>
               <Pressable onPress={() => changeMonth(1)}><Text style={styles.calendarNav}>›</Text></Pressable>
             </View>
             <View style={styles.weekdaysRow}>
@@ -151,13 +155,13 @@ export default function MyBookingsScreen({ navigation }: any) {
           </View>
 
           <Text style={styles.sectionTitle}>
-            {selectedDay ? `Sorties du ${selectedDay} ${MONTH_NAMES[viewMonth]}` : 'Sélectionnez un jour avec un point pour voir le détail'}
+            {selectedDay ? t('screens.sortiesDu', { v0: selectedDay, v1: MONTH_NAMES()[viewMonth] }) : t('screens.selectionnezUnJourAvecUnPoint')}
           </Text>
           {selectedDay && (sortiesThisMonth[selectedDay] || []).map((b) => (
             <BookingCard key={b.id} booking={b} onPress={() => b.trip && navigation.navigate('TripTracking', { booking: b })} onOpenMessage={() => { setMessageBookingId(b.id); setMessageText(''); }} />
           ))}
           {selectedDay && !(sortiesThisMonth[selectedDay] || []).length && (
-            <Text style={typography.bodyMuted}>Aucune sortie planifiée ce jour-là.</Text>
+            <Text style={typography.bodyMuted}>{t('screens.aucuneSortiePlanifieeCeJourLa')}</Text>
           )}
         </ScrollView>
       ) : (
@@ -172,14 +176,12 @@ export default function MyBookingsScreen({ navigation }: any) {
               onOpenMessage={() => { setMessageBookingId(item.id); setMessageText(''); }}
             />
           )}
-          ListEmptyComponent={<Text style={typography.bodyMuted}>Aucune réservation dans cette catégorie.</Text>}
+          ListEmptyComponent={<Text style={typography.bodyMuted}>{t('screens.aucuneReservationDansCetteCategorie')}</Text>}
           ListFooterComponent={filteredList.length > 0 ? (
             <View style={styles.helpCard}>
-              <Text style={styles.helpText}>
-                ℹ️ Bon à savoir : vous pouvez annuler ou modifier vos réservations depuis le détail de chaque réservation.
-              </Text>
+              <Text style={styles.helpText}>{t('screens.bonASavoirVousPouvezAnnuler')}</Text>
               <View style={styles.helpBtnRow}>
-                <Pressable style={styles.helpBtn}><Text style={styles.helpBtnText}>🎧 Besoin d'aide ?</Text></Pressable>
+                <Pressable style={styles.helpBtn}><Text style={styles.helpBtnText}>{t('screens.besoinDAide')}</Text></Pressable>
               </View>
             </View>
           ) : null}
@@ -189,13 +191,11 @@ export default function MyBookingsScreen({ navigation }: any) {
       <Modal visible={!!messageBookingId} animationType="slide" transparent onRequestClose={() => setMessageBookingId(null)}>
         <KeyboardAvoidingView style={styles.modalOverlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={styles.modalCard}>
-            <Text style={typography.h1}>Message au chauffeur</Text>
-            <Text style={styles.modalSub}>
-              Expliquez-lui les détails de votre demande (lieu exact, horaires, nombre de personnes...).
-            </Text>
+            <Text style={typography.h1}>{t('screens.messageAuChauffeur')}</Text>
+            <Text style={styles.modalSub}>{t('screens.expliquezLuiLesDetailsDeVotre')}</Text>
             <TextInput
               style={styles.modalInput}
-              placeholder="Ex : Nous serons 6 personnes, merci d'arriver 15 min avant la cérémonie..."
+              placeholder={t('screens.exNousSerons6PersonnesMerci')}
               multiline
               value={messageText}
               onChangeText={setMessageText}
@@ -204,10 +204,10 @@ export default function MyBookingsScreen({ navigation }: any) {
             />
             <View style={styles.modalActions}>
               <Pressable style={styles.modalCancelBtn} onPress={() => setMessageBookingId(null)}>
-                <Text style={styles.modalCancelText}>Plus tard</Text>
+                <Text style={styles.modalCancelText}>{t('screens.plusTard')}</Text>
               </Pressable>
               <Pressable style={styles.modalSendBtn} onPress={submitDriverMessage} disabled={sendingMessage || !messageText.trim()}>
-                <Text style={styles.modalSendText}>{sendingMessage ? '...' : 'Envoyer'}</Text>
+                <Text style={styles.modalSendText}>{sendingMessage ? '...' : t('screens.envoyer')}</Text>
               </Pressable>
             </View>
           </View>
@@ -218,6 +218,8 @@ export default function MyBookingsScreen({ navigation }: any) {
 }
 
 function BookingCard({ booking, onPress, onOpenMessage }: { booking: Booking; onPress: () => void; onOpenMessage: () => void }) {
+  const { t } = useTranslation();
+  const { formatMoney, formatDate, formatTime } = useCountry();
   // booking.agency est absent quand le véhicule appartient à un chauffeur
   // indépendant (pas d'agence) — on ne doit jamais lire .type/.name dessus
   // sans vérifier qu'il existe, sinon l'écran plante en silence (page blanche
@@ -226,7 +228,7 @@ function BookingCard({ booking, onPress, onOpenMessage }: { booking: Booking; on
   const ownerName = booking.agency?.name
     || (booking.independentDriver ? `${booking.independentDriver.firstName} ${booking.independentDriver.lastName}` : null)
     || booking.driver?.name
-    || 'Chauffeur indépendant';
+    || t('screens.chauffeurIndependant');
   const isPaid = booking.paymentStatus === 'PAID';
   const isAccepted = ACCEPTED_STATUSES.includes(booking.status);
   const contactPhone = booking.driver?.phone || booking.independentDriver?.phone || booking.agency?.phone || null;
@@ -235,11 +237,11 @@ function BookingCard({ booking, onPress, onOpenMessage }: { booking: Booking; on
     <Pressable style={styles.card} onPress={onPress}>
       <View style={styles.badgeStatusRow}>
         <View style={[styles.badge, { backgroundColor: STATUS_COLORS[booking.status] + '22' }]}>
-          <Text style={[styles.badgeText, { color: STATUS_COLORS[booking.status] }]}>{STATUS_LABELS[booking.status]}</Text>
+          <Text style={[styles.badgeText, { color: STATUS_COLORS[booking.status] }]}>{STATUS_LABELS()[booking.status]}</Text>
         </View>
         {!!contactPhone && (
           <Pressable style={styles.callBtn} onPress={() => Linking.openURL(`tel:${contactPhone}`)}>
-            <Text style={styles.callBtnText}>📞 Appeler</Text>
+            <Text style={styles.callBtnText}>{t('screens.appeler')}</Text>
           </Pressable>
         )}
       </View>
@@ -256,7 +258,7 @@ function BookingCard({ booking, onPress, onOpenMessage }: { booking: Booking; on
           <Text style={typography.h2}>{booking.vehicle.brand} {booking.vehicle.model}</Text>
           <View style={styles.tagsRow}>
             <View style={[styles.tag, isParticulier ? styles.tagParticulier : styles.tagAgence]}>
-              <Text style={styles.tagText}>{isParticulier ? '● Particulier' : '● Agence'}</Text>
+              <Text style={styles.tagText}>{isParticulier ? t('screens.particulier') : t('screens.agence')}</Text>
             </View>
           </View>
           <Text style={styles.ownerName}>👤 {ownerName}</Text>
@@ -266,7 +268,7 @@ function BookingCard({ booking, onPress, onOpenMessage }: { booking: Booking; on
       <View style={styles.infoRow}>
         <Text style={styles.infoIcon}>📅</Text>
         <Text style={styles.infoText}>
-          {new Date(booking.scheduledDate).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })} · {new Date(booking.scheduledDate).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+          {formatDate(booking.scheduledDate, { day: '2-digit', month: 'short', year: 'numeric' })} · {formatTime(booking.scheduledDate)}
         </Text>
       </View>
       {!!booking.pickupName && (
@@ -279,13 +281,13 @@ function BookingCard({ booking, onPress, onOpenMessage }: { booking: Booking; on
       {needsMessage && (
         <Pressable style={styles.messageBanner} onPress={onOpenMessage}>
           <Text style={styles.messageBannerIcon}>✉️</Text>
-          <Text style={styles.messageBannerText}>Message obligatoire pour le chauffeur — précisez les détails</Text>
+          <Text style={styles.messageBannerText}>{t('screens.messageObligatoirePourLeChauffeurPrecisez')}</Text>
           <Text style={styles.messageBannerChevron}>›</Text>
         </Pressable>
       )}
       {!!booking.driverMessage && (
         <View style={styles.messageSentRow}>
-          <Text style={styles.messageSentText}>✓ Message envoyé au chauffeur</Text>
+          <Text style={styles.messageSentText}>{t('screens.messageEnvoyeAuChauffeur')}</Text>
         </View>
       )}
 
@@ -294,13 +296,13 @@ function BookingCard({ booking, onPress, onOpenMessage }: { booking: Booking; on
           <Text style={styles.reference}>{booking.reference}</Text>
           <View style={[styles.payBadge, isPaid ? styles.payBadgePaid : styles.payBadgePending]}>
             <Text style={[styles.payBadgeText, { color: isPaid ? colors.success : colors.ylang }]}>
-              {isPaid ? (booking.paymentMethod === 'MOBILE_MONEY' ? '💳 PAYÉ' : '💳 PAYÉ') : '⏳ À PAYER SUR PLACE'}
+              {isPaid ? (booking.paymentMethod === 'MOBILE_MONEY' ? t('screens.paye') : t('screens.paye')) : t('screens.aPayerSurPlace')}
             </Text>
           </View>
         </View>
         <View style={{ alignItems: 'flex-end' }}>
-          <Text style={typography.caption}>Total</Text>
-          <Text style={styles.price}>{booking.totalPrice.toLocaleString('fr-FR')} KMF</Text>
+          <Text style={typography.caption}>{t('screens.total')}</Text>
+          <Text style={styles.price}>{formatMoney(booking.totalPrice, booking.currency)}</Text>
         </View>
       </View>
     </Pressable>

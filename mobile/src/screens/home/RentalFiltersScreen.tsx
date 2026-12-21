@@ -2,18 +2,21 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, TextInput, Pressable, KeyboardAvoidingView, Platform } from 'react-native';
 import { colors, radius, typography } from '../../theme/colors';
 import { VehicleType } from '../../types';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 
-const TYPES: { key: VehicleType | undefined; label: string }[] = [
-  { key: undefined, label: 'Tous types' },
-  { key: 'VOITURE', label: 'Voiture' },
-  { key: 'TAXI', label: 'Taxi' },
-  { key: 'CAMION', label: 'Camion' },
-  { key: 'BUS', label: 'Bus' },
-];
+const TYPES = (): { key: VehicleType | undefined; label: string }[] => ([
+  { key: undefined, label: i18n.t('screens.tousTypes') },
+  { key: 'VOITURE', label: i18n.t('screens.voiture') },
+  { key: 'TAXI', label: i18n.t('screens.taxi') },
+  { key: 'CAMION', label: i18n.t('screens.camion') },
+  { key: 'BUS', label: i18n.t('screens.bus') },
+]);
 
 // Étape "filtres" avant la liste des véhicules à louer : marque + type de
 // véhicule, pour affiner la recherche parmi les périodes de location actives.
 export default function RentalFiltersScreen({ route, navigation }: any) {
+  const { t } = useTranslation();
   const { ownerType } = route.params || {};
   const [brand, setBrand] = useState('');
   const [type, setType] = useState<VehicleType | undefined>('VOITURE');
@@ -24,13 +27,13 @@ export default function RentalFiltersScreen({ route, navigation }: any) {
 
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>‹ Retour</Text></Pressable>
-      <Text style={typography.display}>Quel véhicule ?</Text>
-      <Text style={typography.bodyMuted}>Indiquez la marque recherchée et le type de véhicule (optionnel).</Text>
+      <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>{t('screens.retour')}</Text></Pressable>
+      <Text style={typography.display}>{t('screens.quelVehicule')}</Text>
+      <Text style={typography.bodyMuted}>{t('screens.indiquezLaMarqueRechercheeEtLe')}</Text>
 
-      <Text style={styles.label}>Type de véhicule</Text>
+      <Text style={styles.label}>{t('screens.typeDeVehicule')}</Text>
       <View style={styles.wrapRow}>
-        {TYPES.map((t) => (
+        {TYPES().map((t) => (
           <Pressable
             key={t.label}
             style={[styles.pill, type === t.key && styles.pillActive]}
@@ -41,17 +44,17 @@ export default function RentalFiltersScreen({ route, navigation }: any) {
         ))}
       </View>
 
-      <Text style={styles.label}>Marque (optionnel)</Text>
+      <Text style={styles.label}>{t('screens.marqueOptionnel')}</Text>
       <TextInput
         style={styles.input}
-        placeholder="Ex: Toyota, Renault, Hyundai..."
+        placeholder={t('screens.exToyotaRenaultHyundai')}
         value={brand}
         onChangeText={setBrand}
         placeholderTextColor={colors.slate}
       />
 
       <Pressable style={styles.searchBtn} onPress={search}>
-        <Text style={styles.searchBtnText}>Voir les véhicules disponibles</Text>
+        <Text style={styles.searchBtnText}>{t('screens.voirLesVehiculesDisponibles')}</Text>
       </Pressable>
     </KeyboardAvoidingView>
   );

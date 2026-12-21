@@ -1,14 +1,16 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { colors, radius, typography } from '../../theme/colors';
+import { useTranslation } from 'react-i18next';
 
 export default function ChooseProviderScreen({ route, navigation }: any) {
+  const { t } = useTranslation();
   const { purpose, title, scheduledDateISO } = route.params || {};
 
   function choose(ownerType?: 'AGENCE' | 'PARTICULIER') {
     navigation.navigate('TripDetails', {
       purpose,
-      title: title || 'Voitures disponibles',
+      title: title || t('screens.voituresDisponibles'),
       ownerType,
       scheduledDateISO,
     });
@@ -16,15 +18,15 @@ export default function ChooseProviderScreen({ route, navigation }: any) {
 
   return (
     <View style={styles.container}>
-      <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>‹ Retour</Text></Pressable>
-      <Text style={typography.display}>Qui vous conduit ?</Text>
-      <Text style={typography.bodyMuted}>Choisissez une voiture d'agence ou d'un particulier.</Text>
+      <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>{t('screens.retour')}</Text></Pressable>
+      <Text style={typography.display}>{t('screens.quiVousConduit')}</Text>
+      <Text style={typography.bodyMuted}>{t('screens.choisissezUneVoitureDAgenceOu')}</Text>
 
       <Pressable style={styles.card} onPress={() => choose('AGENCE')}>
         <Text style={styles.icon}>🏢</Text>
         <View style={{ flex: 1 }}>
-          <Text style={typography.h1}>Une agence</Text>
-          <Text style={typography.bodyMuted}>Véhicules professionnels, chauffeurs assermentés</Text>
+          <Text style={typography.h1}>{t('screens.uneAgence')}</Text>
+          <Text style={typography.bodyMuted}>{t('screens.vehiculesProfessionnelsChauffeursAssermentes')}</Text>
         </View>
         <Text style={styles.chevron}>›</Text>
       </Pressable>
@@ -32,14 +34,14 @@ export default function ChooseProviderScreen({ route, navigation }: any) {
       <Pressable style={styles.card} onPress={() => choose('PARTICULIER')}>
         <Text style={styles.icon}>🚗</Text>
         <View style={{ flex: 1 }}>
-          <Text style={typography.h1}>Un chauffeur</Text>
-          <Text style={typography.bodyMuted}>Chauffeurs indépendants de la région</Text>
+          <Text style={typography.h1}>{t('screens.unChauffeur')}</Text>
+          <Text style={typography.bodyMuted}>{t('screens.chauffeursIndependantsDeLaRegion')}</Text>
         </View>
         <Text style={styles.chevron}>›</Text>
       </Pressable>
 
       <Pressable style={styles.cardAll} onPress={() => choose(undefined)}>
-        <Text style={styles.allText}>Voir toutes les options (agences + particuliers)</Text>
+        <Text style={styles.allText}>{t('screens.voirToutesLesOptionsAgencesParticuliers')}</Text>
       </Pressable>
     </View>
   );
