@@ -7,13 +7,23 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "splash": { "image": "./assets/splash.png", "resizeMode": "contain", "backgroundColor": "#F3EBFE" },
-    "assetBundlePatterns": ["**/*"],
-    "runtimeVersion": { "policy": "appVersion" },
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F3EBFE"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "km.raha.drive",
-      "config": { "usesNonExemptEncryption": false },
+      "config": {
+        "usesNonExemptEncryption": false
+      },
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Raha Drive a besoin de votre position pour vous proposer des courses proches et suivre vos trajets.",
         "NSCameraUsageDescription": "Raha Drive a besoin de l'appareil photo pour photographier vos documents.",
@@ -21,14 +31,47 @@
       }
     },
     "android": {
-      "adaptiveIcon": { "foregroundImage": "./assets/adaptive-icon.png", "backgroundColor": "#F3EBFE" },
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#F3EBFE"
+      },
       "package": "km.raha.drive",
-      "permissions": ["android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION", "android.permission.CAMERA"]
+      "permissions": [
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "plugins": [
       "expo-location",
-      ["expo-image-picker", { "photosPermission": "Raha Drive a besoin de vos photos pour choisir vos documents.", "cameraPermission": "Raha Drive a besoin de l'appareil photo pour photographier vos documents." }],
-      ["expo-build-properties", { "android": { "usesCleartextTraffic": true } }]
-    ]
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Raha Drive a besoin de vos photos pour choisir vos documents.",
+          "cameraPermission": "Raha Drive a besoin de l'appareil photo pour photographier vos documents."
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "a9ad4be2-ac04-4d9c-b79a-48afcd368c8a"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/a9ad4be2-ac04-4d9c-b79a-48afcd368c8a"
+    }
   }
 }

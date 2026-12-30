@@ -16,6 +16,7 @@ router.post('/application/submit', driver, ctrl.submit);
 
 // Équipe Raha
 const admin = requireAuth(['SUPER_ADMIN']);
+router.get('/admin/stats', admin, ctrl.adminStats);
 router.get('/admin/applications', admin, ctrl.adminList);
 router.get('/admin/documents/:id', admin, ctrl.adminDocument);
 router.patch('/admin/documents/:id', admin, ctrl.adminReviewDocument);

@@ -258,16 +258,56 @@ exports.me = async (req, res, next) => {
 
 // ---------------- Équipe Raha (SUPER_ADMIN) ----------------
 
-// GET /api/drive/admin/applications?status=
+// GET /api/drive/admin/applications?status=TO_REVIEW|ALL|DRAFT|SUBMITTED|APPROVED|REJECTED&q=
 exports.adminList = async (req, res, next) => {
   try {
     const countryId = adminCountryFilter(req);
-    const where = { status: req.query.status ? String(req.query.status) : { in: ['SUBMITTED', 'IN_REVIEW'] }, ...(countryId ? { driver: { countryId } } : {}) };
+    const st = String(req.query.status || 'TO_REVIEW');
+    const q = String(req.query.q || '').trim();
+    const where = {};
+    if (st === 'TO_REVIEW') where.status = { in: ['SUBMITTED', 'IN_REVIEW'] };
+    else if (st !== 'ALL') where.status = st;
+    const driverWhere = { ...(countryId ? { countryId } : {}) };
+    if (q) driverWhere.OR = [
+      { firstName: { contains: q, mode: 'insensitive' } }, { lastName: { contains: q, mode: 'insensitive' } },
+      { phone: { contains: q } }, { email: { contains: q, mode: 'insensitive' } }, { professionalCode: { contains: q, mode: 'insensitive' } },
+    ];
+    if (Object.keys(driverWhere).length) where.driver = driverWhere;
     const rows = await prisma.driverApplication.findMany({
-      where, orderBy: { submittedAt: 'asc' }, take: 100,
-      include: { driver: { select: { id: true, firstName: true, lastName: true, phone: true, email: true, countryId: true, photoUrl: true, status: true } }, documents: { select: { id: true, kind: true, status: true, rejectReason: true, uploadedAt: true } } },
+      where, orderBy: [{ submittedAt: 'asc' }, { createdAt: 'desc' }], take: 300,
+      include: {
+        driver: { select: { id: true, firstName: true, lastName: true, phone: true, email: true, countryId: true, photoUrl: true, status: true, professionalCode: true, createdAt: true, ratingAvg: true, ratingCount: true } },
+        documents: { select: { id: true, kind: true, status: true, rejectReason: true, uploadedAt: true } },
+      },
     });
     res.json(rows);
+  } catch (err) { next(err); }
+};
+
+// GET /api/drive/admin/stats : chiffres clés Raha Drive et Raha (clients)
+exports.adminStats = async (req, res, next) => {
+  try {
+    const countryId = adminCountryFilter(req);
+    const dw = countryId ? { driver: { countryId } } : {};
+    const group = await prisma.driverApplication.groupBy({ by: ['status'], _count: { _all: true }, where: dw });
+    const byStatus = Object.fromEntries(group.map((g) => [g.status, g._count._all]));
+    const real = { isDemo: false, ...(countryId ? { countryId } : {}) };
+    const onlinePresence = await prisma.driverPresence.findMany({ where: { online: true, ...(countryId ? { countryId } : {}) }, select: { independentDriverId: true } });
+    const onlineIds = onlinePresence.map((p) => p.independentDriverId).filter(Boolean);
+    const [drivers, approved, online, users, rides, completed, demoDrivers] = await Promise.all([
+      prisma.independentDriver.count({ where: real }),
+      prisma.independentDriver.count({ where: { ...real, status: 'APPROVED' } }),
+      onlineIds.length ? prisma.independentDriver.count({ where: { ...real, id: { in: onlineIds } } }) : 0,
+      prisma.user.count({ where: countryId ? { countryId } : {} }),
+      prisma.ride.count({ where: countryId ? { countryId } : {} }),
+      prisma.ride.count({ where: { status: 'COMPLETED', ...(countryId ? { countryId } : {}) } }),
+      prisma.independentDriver.count({ where: { isDemo: true, ...(countryId ? { countryId } : {}) } }),
+    ]);
+    res.json({
+      applications: { total: Object.values(byStatus).reduce((a, b) => a + b, 0), draft: byStatus.DRAFT || 0, toReview: (byStatus.SUBMITTED || 0) + (byStatus.IN_REVIEW || 0), approved: byStatus.APPROVED || 0, rejected: byStatus.REJECTED || 0 },
+      drivers: { total: drivers, approved, online, demo: demoDrivers },
+      clients: { users }, rides: { total: rides, completed },
+    });
   } catch (err) { next(err); }
 };
 
