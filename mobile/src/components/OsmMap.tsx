@@ -12,7 +12,7 @@ export interface MapMarker {
   id: string;
   lat: number;
   lng: number;
-  kind: 'pickup' | 'dropoff' | 'car' | 'me';
+  kind: 'pickup' | 'dropoff' | 'car' | 'bike' | 'moto' | 'me';
   selected?: boolean;
   label?: string;
 }
@@ -57,18 +57,19 @@ function unproject(x: number, y: number, z: number): LatLng {
   return { lat, lng };
 }
 
-// Fournisseurs de tuiles gratuits sans clé : OpenStreetMap, puis Esri en secours.
-// (Le style CARTO exige désormais une clé : il affichait « API KEY REQUIRED ».)
+// Fournisseurs de tuiles gratuits sans clé : Esri d'abord, puis OpenStreetMap France en secours.
+// (CARTO exige une clé ; tile.openstreetmap.org bloque les applications avec une erreur 403.)
 function tileUrl(x: number, y: number, z: number, provider = 0) {
-  if (provider === 0) return `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
-  return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${z}/${y}/${x}`;
+  if (provider === 0) return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${z}/${y}/${x}`;
+  const s = ['a', 'b', 'c'][(x + y) % 3];
+  return `https://${s}.tile.openstreetmap.fr/osmfr/${z}/${x}/${y}.png`;
 }
 
 function Tile({ x, y, z, style }: { x: number; y: number; z: number; style: any }) {
   const [provider, setProvider] = useState(0);
   return (
     <Image
-      source={{ uri: tileUrl(x, y, z, provider) }}
+      source={{ uri: tileUrl(x, y, z, provider), headers: { 'User-Agent': 'RahaApp/1.0 (contact: raha.app)' } }}
       style={style}
       fadeDuration={0}
       onError={() => setProvider((p) => (p === 0 ? 1 : p))}
@@ -231,7 +232,7 @@ export default function OsmMap({ style, markers = [], path, pathColor = colors.o
           return <MarkerView key={m.id} m={m} x={p.x} y={p.y} />;
         })}
       </View>
-      <View style={styles.attributionWrap} pointerEvents="none"><Text style={styles.attribution}>© OpenStreetMap</Text></View>
+      <View style={styles.attributionWrap} pointerEvents="none"><Text style={styles.attribution}>© Esri · OpenStreetMap</Text></View>
       {showZoom && (
         <View style={styles.zoom}>
           <Pressable style={styles.zoomBtn} onPress={() => setCam((c) => ({ ...c, zoom: clamp(Math.round(c.zoom) + 1, MIN_Z, MAX_Z) }))}>
@@ -247,11 +248,11 @@ export default function OsmMap({ style, markers = [], path, pathColor = colors.o
 }
 
 function MarkerView({ m, x, y }: { m: MapMarker; x: number; y: number }) {
-  if (m.kind === 'car') {
+  if (m.kind === 'car' || m.kind === 'bike' || m.kind === 'moto') {
     const size = m.selected ? 40 : 32;
     return (
       <View style={[styles.car, { left: x - size / 2, top: y - size / 2, width: size, height: size, borderRadius: size / 2 }, m.selected && styles.carSelected]}>
-        <Text style={{ fontSize: m.selected ? 22 : 17 }}>🚗</Text>
+        <Text style={{ fontSize: m.selected ? 22 : 17 }}>{m.kind === 'bike' ? '🚲' : m.kind === 'moto' ? '🏍️' : '🚗'}</Text>
       </View>
     );
   }

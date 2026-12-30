@@ -51,7 +51,7 @@ export default function OutingCreateScreen({ route, navigation }: any) {
   const total = vehicle ? vehicle.pricePerHourMinor * hours : 0;
 
   const markers: MapMarker[] = useMemo(() => vehicles.map((v) => ({
-    id: v.id, lat: v.lat, lng: v.lng, kind: 'car' as const, selected: v.id === vehicleId, label: v.name,
+    id: v.id, lat: v.lat, lng: v.lng, kind: (isMoto ? 'moto' : 'bike') as 'moto' | 'bike', selected: v.id === vehicleId, label: v.name,
   })), [vehicles, vehicleId]);
 
   function startsAt(): string {

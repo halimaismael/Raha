@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { Text, TextInput } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Text, TextInput, View, ActivityIndicator, AppState, StyleSheet } from 'react-native';
+import * as Updates from 'expo-updates';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -14,6 +15,52 @@ import { COUNTRY_STORAGE_KEY } from './src/services/api';
 // mises en page (bannières, boutons, cartes) ne débordent jamais.
 (Text as any).defaultProps = { ...((Text as any).defaultProps || {}), maxFontSizeMultiplier: 1.1 };
 (TextInput as any).defaultProps = { ...((TextInput as any).defaultProps || {}), maxFontSizeMultiplier: 1.1 };
+
+// Mises à jour (eas update) : on les vérifie au lancement et à chaque retour
+// dans l'app, et on les applique tout de suite (sans attendre le prochain démarrage).
+function UpdateGate({ children }: { children: React.ReactNode }) {
+  const [updating, setUpdating] = useState(false);
+  const busy = useRef(false);
+
+  async function check() {
+    if (__DEV__ || !Updates.isEnabled || busy.current) return;
+    busy.current = true;
+    try {
+      const res = await Updates.checkForUpdateAsync();
+      if (res.isAvailable) {
+        setUpdating(true);
+        await Updates.fetchUpdateAsync();
+        await Updates.reloadAsync();
+        return;
+      }
+    } catch { /* hors ligne : on réessaiera */ }
+    setUpdating(false);
+    busy.current = false;
+  }
+
+  useEffect(() => {
+    check();
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') check(); });
+    return () => sub.remove();
+  }, []);
+
+  return (
+    <>
+      {children}
+      {updating && (
+        <View style={updStyles.overlay}>
+          <ActivityIndicator color="#fff" size="large" />
+          <Text style={updStyles.text}>Mise à jour de Raha…</Text>
+        </View>
+      )}
+    </>
+  );
+}
+
+const updStyles = StyleSheet.create({
+  overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(30,21,55,0.92)', alignItems: 'center', justifyContent: 'center', gap: 14, zIndex: 99999 },
+  text: { color: '#fff', fontSize: 16, fontWeight: '700' },
+});
 
 export default function App() {
   const [Root, setRoot] = useState<React.ComponentType | null>(null);
@@ -32,6 +79,7 @@ export default function App() {
 
       const Loaded = () => (
         <SafeAreaProvider>
+          <UpdateGate>
           <ErrorBoundary>
             <CountryProvider>
               <AuthProvider>
@@ -42,6 +90,7 @@ export default function App() {
               </AuthProvider>
             </CountryProvider>
           </ErrorBoundary>
+          </UpdateGate>
         </SafeAreaProvider>
       );
       setRoot(() => Loaded);
