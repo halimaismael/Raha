@@ -33,7 +33,7 @@
       "package": "km.comoromove.app",
       "config": {
         "googleMaps": {
-          "apiKey": "VOTRE_CLE_GOOGLE_MAPS_ANDROID"
+          "apiKey": "AIzaSyA8g3f7249GbgxtZZajNjmwkVviLmIfi18"
         }
       },
       "permissions": [
