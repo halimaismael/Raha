@@ -18,3 +18,20 @@ api.interceptors.request.use((config) => {
   }
   return config;
 });
+
+// Messages clairs quand le serveur ne répond pas ou que la session a expiré.
+api.interceptors.response.use(
+  (res) => res,
+  (err) => {
+    if (typeof window !== 'undefined') {
+      if (!err.response) {
+        err.response = { data: { message: "Le serveur Raha ne répond pas. Vérifie ta connexion Internet ou que le serveur Railway est bien démarré, puis actualise la page." } };
+      } else if (err.response.status === 401 && !window.location.pathname.startsWith('/login')) {
+        localStorage.removeItem('raha_ops_token');
+        localStorage.removeItem('raha_ops_admin');
+        window.location.href = '/login';
+      }
+    }
+    return Promise.reject(err);
+  }
+);

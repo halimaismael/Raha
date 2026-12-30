@@ -36,7 +36,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Liste des pays (devise, fuseau...) pour l'affichage et les filtres.
   useEffect(() => {
     if (!admin) return;
-    api.get('/countries').then(({ data }) => setCountries(data)).catch(() => {});
+    let cancelled = false;
+    const load = (attempt: number) =>
+      api.get('/countries').then(({ data }) => { if (!cancelled) setCountries(data); }).catch(() => {
+        if (!cancelled && attempt < 4) setTimeout(() => load(attempt + 1), 3000 * (attempt + 1));
+      });
+    load(0);
+    return () => { cancelled = true; };
   }, [admin]);
 
   // Un token sans scope (ancien compte) est traité comme global, comme côté serveur.

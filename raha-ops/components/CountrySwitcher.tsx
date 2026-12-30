@@ -30,6 +30,7 @@ export default function CountrySwitcher() {
         onChange={(e) => setCountryFilter(e.target.value)}
         className="w-full rounded-lg bg-white/10 text-sand text-xs px-2 py-2 border border-white/10 focus:outline-none focus:ring-1 focus:ring-coral"
       >
+        {sorted.length === 0 && <option value="KM" className="text-charcoal">🇰🇲 Comores (chargement des pays…)</option>}
         {sorted.map((c) => (
           <option key={c.id} value={c.id} className="text-charcoal">{c.flag ? `${c.flag} ` : ''}{c.name}</option>
         ))}
