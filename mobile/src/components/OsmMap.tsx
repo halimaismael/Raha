@@ -3,7 +3,7 @@ import { View, Text, Image, PanResponder, Pressable, StyleSheet, LayoutChangeEve
 import { colors } from '../theme/colors';
 
 // Carte interactive sans clé API ni module natif : tuiles OpenStreetMap
-// (style clair CARTO) dessinées avec de simples <Image>. Glisser pour se
+// dessinées avec de simples <Image>. Glisser pour se
 // déplacer, deux doigts pour zoomer, boutons +/-, toucher pour placer un point.
 // Fonctionne donc dans l'APK actuel et se met à jour par mise à jour OTA.
 
@@ -57,9 +57,23 @@ function unproject(x: number, y: number, z: number): LatLng {
   return { lat, lng };
 }
 
-function tileUrl(x: number, y: number, z: number) {
-  const s = ['a', 'b', 'c', 'd'][(x + y) % 4];
-  return `https://${s}.basemaps.cartocdn.com/light_all/${z}/${x}/${y}.png`;
+// Fournisseurs de tuiles gratuits sans clé : OpenStreetMap, puis Esri en secours.
+// (Le style CARTO exige désormais une clé : il affichait « API KEY REQUIRED ».)
+function tileUrl(x: number, y: number, z: number, provider = 0) {
+  if (provider === 0) return `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
+  return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${z}/${y}/${x}`;
+}
+
+function Tile({ x, y, z, style }: { x: number; y: number; z: number; style: any }) {
+  const [provider, setProvider] = useState(0);
+  return (
+    <Image
+      source={{ uri: tileUrl(x, y, z, provider) }}
+      style={style}
+      fadeDuration={0}
+      onError={() => setProvider((p) => (p === 0 ? 1 : p))}
+    />
+  );
 }
 
 export default function OsmMap({ style, markers = [], path, pathColor = colors.ocean, view, onPress, onMarkerPress, showZoom = true }: Props) {
@@ -173,11 +187,10 @@ export default function OsmMap({ style, markers = [], path, pathColor = colors.o
       for (let tx = x0; tx <= x1; tx++) {
         const wrapped = ((tx % n) + n) % n;
         tiles.push(
-          <Image
+          <Tile
             key={`${zi}/${tx}/${ty}`}
-            source={{ uri: tileUrl(wrapped, ty, zi) }}
+            x={wrapped} y={ty} z={zi}
             style={{ position: 'absolute', left: tx * ts - left, top: ty * ts - top, width: ts + 0.5, height: ts + 0.5 }}
-            fadeDuration={0}
           />,
         );
       }
@@ -218,7 +231,7 @@ export default function OsmMap({ style, markers = [], path, pathColor = colors.o
           return <MarkerView key={m.id} m={m} x={p.x} y={p.y} />;
         })}
       </View>
-      <View style={styles.attributionWrap} pointerEvents="none"><Text style={styles.attribution}>© OpenStreetMap © CARTO</Text></View>
+      <View style={styles.attributionWrap} pointerEvents="none"><Text style={styles.attribution}>© OpenStreetMap</Text></View>
       {showZoom && (
         <View style={styles.zoom}>
           <Pressable style={styles.zoomBtn} onPress={() => setCam((c) => ({ ...c, zoom: clamp(Math.round(c.zoom) + 1, MIN_Z, MAX_Z) }))}>
