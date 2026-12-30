@@ -10,7 +10,7 @@ import { MAYA_SERVICES } from '../../constants/mayaServices';
 interface Item { key: string; image?: any; emoji?: string; route: string; params?: any; soon?: boolean }
 
 const ITEMS: Item[] = [
-  { key: 'COURSE', image: MAYA_SERVICES.COURSE.image, route: 'RideRequest' },
+  { key: 'COURSE', image: MAYA_SERVICES.COURSE.image, route: 'RideBooking' },
   { key: 'MOTO', image: MAYA_SERVICES.MOTO.image, route: 'ServiceSoon', soon: true },
   { key: 'VELOS', image: MAYA_SERVICES.VELOS.image, route: 'ServiceSoon', soon: true },
   { key: 'TRAINS', image: MAYA_SERVICES.TRAINS.image, route: 'ServiceSoon', soon: true },

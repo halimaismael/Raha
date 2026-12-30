@@ -54,13 +54,47 @@ async function routeEstimate(from, to, averageSpeedKmh) {
       // repli sur l'estimation locale
     }
   }
-  const distanceKm = Math.max(0.3, haversineKm(from.lat, from.lng, to.lat, to.lng) * ROAD_FACTOR);
+  // Itinéraire réel par la route (OpenStreetMap / OSRM, sans clé)
   const speed = averageSpeedKmh > 0 ? averageSpeedKmh : 30;
+  const osrm = await osrmRoute(from, to);
+  if (osrm) {
+    const km = Math.max(0.3, osrm.distanceKm);
+    return {
+      distanceKm: Math.round(km * 10) / 10,
+      // Durée : la plus longue entre le temps de la route et la vitesse moyenne de la ville (circulation)
+      durationMin: Math.max(1, Math.round(Math.max(osrm.durationMin * 1.25, (km / speed) * 60))),
+      source: 'osrm',
+      path: osrm.path,
+    };
+  }
+  const distanceKm = Math.max(0.3, haversineKm(from.lat, from.lng, to.lat, to.lng) * ROAD_FACTOR);
   return {
     distanceKm: Math.round(distanceKm * 10) / 10,
     durationMin: Math.max(1, Math.round((distanceKm / speed) * 60)),
     source: 'estimate',
   };
+}
+
+// Itinéraire par la route (serveur public OSRM) : distance, durée, tracé simplifié
+async function osrmRoute(from, to) {
+  if (typeof fetch !== 'function') return null;
+  try {
+    const url = `https://router.project-osrm.org/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}`
+      + '?overview=simplified&geometries=geojson';
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+    const res = await fetch(url, { signal: controller.signal, headers: { 'User-Agent': 'RahaApp/1.0' } });
+    clearTimeout(timer);
+    const data = await res.json();
+    const r = data?.routes?.[0];
+    if (data?.code !== 'Ok' || !r) return null;
+    const coords = r.geometry?.coordinates || [];
+    const step = Math.max(1, Math.ceil(coords.length / 120));
+    const path = coords.filter((_, i) => i % step === 0 || i === coords.length - 1).map(([lng, lat]) => ({ lat, lng }));
+    return { distanceKm: r.distance / 1000, durationMin: r.duration / 60, path };
+  } catch {
+    return null;
+  }
 }
 
 // Ville du pays la plus proche d'un point (pour la vitesse moyenne et la grille tarifaire de la ville)

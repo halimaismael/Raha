@@ -24,6 +24,7 @@ function optionalAuth(req, res, next) {
 // Public
 router.get('/options', ctrl.getOptions);
 router.post('/estimate', optionalAuth, ctrl.estimate);
+router.post('/proposals', optionalAuth, ctrl.proposals);
 router.get('/shared/:token', ctrl.getSharedRide);
 
 // Raha Ops (déclarées avant "/:id")

@@ -137,6 +137,7 @@ async function buildEstimate({ country, userId, pickup, dropoff, promoCode, vehi
     distanceKm: route.distanceKm,
     durationMin: route.durationMin,
     routeSource: route.source,
+    routePath: route.path || null,
     promo: promoInfo,
     options,
   };
@@ -190,6 +191,117 @@ async function estimate(req, res, next) {
 // Passager
 // ------------------------------------------------------------
 
+// Détails de la demande : passagers, besoins particuliers, heure, chauffeur choisi
+function parseRideDetails(body) {
+  const passengers = Math.min(8, Math.max(1, parseInt(body.passengers, 10) || 1));
+  const n = body.needs || {};
+  const needs = {};
+  if (n.accessibility) needs.accessibility = true;
+  if (n.wheelchair) needs.wheelchair = true;
+  if (n.pet && (n.pet === true || n.pet.type)) {
+    needs.pet = { type: String(n.pet.type || 'animal').slice(0, 40), size: ['small', 'medium', 'large'].includes(n.pet.size) ? n.pet.size : 'small' };
+  }
+  const luggage = parseInt(n.luggage, 10);
+  if (luggage > 0) needs.luggage = Math.min(luggage, 10);
+  if (n.note) needs.note = String(n.note).slice(0, 300);
+
+  let scheduledAt = null;
+  if (body.scheduledAt) {
+    const d = new Date(body.scheduledAt);
+    if (Number.isNaN(d.getTime())) throw httpError(400, 'Date ou heure invalide');
+    const minutes = (d.getTime() - Date.now()) / 60000;
+    if (minutes > 10) {
+      if (minutes > 7 * 24 * 60) throw httpError(400, 'Vous pouvez réserver au maximum 7 jours à l’avance');
+      scheduledAt = d;
+    }
+  }
+  const driverKey = /^[IA]:[0-9a-f-]{36}$/i.test(String(body.driverKey || '')) ? String(body.driverKey) : null;
+  return { passengers, needs: Object.keys(needs).length ? needs : null, scheduledAt, driverKey };
+}
+
+// POST /api/rides/proposals { pickup, dropoff, passengers? } — chauffeurs proches avec leur prix
+async function proposals(req, res, next) {
+  try {
+    const country = req.country;
+    const settings = await assertRidesOpen(country);
+    const { pickup, dropoff } = parsePoints(req.body);
+    const passengers = Math.min(8, Math.max(1, parseInt(req.body.passengers, 10) || 1));
+    const estimateResult = await buildEstimate({
+      country, userId: req.auth?.role === 'USER' ? req.auth.id : null, pickup, dropoff, promoCode: null, vehicleTypes: null,
+    });
+    const byType = new Map(estimateResult.options.map((o) => [o.vehicleType, o]));
+    const speed = countryService.averageSpeedKmh(country, estimateResult.cityName);
+
+    const staleBefore = new Date(Date.now() - settings.locationStaleSec * 1000);
+    const presences = await prisma.driverPresence.findMany({
+      where: {
+        countryId: country.id, online: true, currentRideId: null,
+        locationUpdatedAt: { gte: staleBefore }, lat: { not: null }, lng: { not: null },
+      },
+      take: 1000,
+    });
+    const nearest = presences
+      .map((p) => ({ p, distanceKm: haversineKm(pickup.lat, pickup.lng, p.lat, p.lng) }))
+      .filter((x) => x.distanceKm <= settings.maxSearchRadiusKm && byType.has(x.p.vehicleType))
+      .sort((a, b) => a.distanceKm - b.distanceKm)
+      .slice(0, 30);
+
+    const indIds = nearest.map((x) => x.p.independentDriverId).filter(Boolean);
+    const agIds = nearest.map((x) => x.p.driverId).filter(Boolean);
+    const vehIds = nearest.map((x) => x.p.vehicleId).filter(Boolean);
+    const [inds, ags, vehicles] = await Promise.all([
+      indIds.length ? prisma.independentDriver.findMany({ where: { id: { in: indIds }, status: 'APPROVED' } }) : [],
+      agIds.length ? prisma.driver.findMany({ where: { id: { in: agIds }, active: true } }) : [],
+      vehIds.length ? prisma.vehicle.findMany({ where: { id: { in: vehIds } } }) : [],
+    ]);
+    const indMap = new Map(inds.map((d) => [d.id, d]));
+    const agMap = new Map(ags.map((d) => [d.id, d]));
+    const vehMap = new Map(vehicles.map((v) => [v.id, v]));
+
+    const drivers = [];
+    for (const { p, distanceKm } of nearest) {
+      const v = vehMap.get(p.vehicleId);
+      if (!v || (v.seatCapacity && passengers > v.seatCapacity - 1)) continue;
+      const ind = p.independentDriverId ? indMap.get(p.independentDriverId) : null;
+      const ag = p.driverId ? agMap.get(p.driverId) : null;
+      if (!ind && !ag) continue;
+      const opt = byType.get(p.vehicleType);
+      drivers.push({
+        key: ind ? `I:${ind.id}` : `A:${ag.id}`,
+        name: ind ? `${ind.firstName} ${(ind.lastName || '').slice(0, 1)}.`.trim() : String(ag.name).split(' ')[0],
+        photoUrl: ind ? ind.photoUrl : ag.photoUrl,
+        rating: Math.round(((ind ? ind.ratingAvg : ag.rating) ?? 5) * 10) / 10,
+        ratingCount: (ind ? ind.ratingCount : ag.ratingCount) ?? 0,
+        vehicle: { type: v.type, brand: v.brand, model: v.model, plateNumber: v.plateNumber, seatCapacity: v.seatCapacity, color: v.description || null },
+        distanceKm: Math.round(distanceKm * 10) / 10,
+        etaMin: Math.max(1, Math.round(((distanceKm * 1.3) / speed) * 60)),
+        total: opt.total,
+        subtotal: opt.subtotal,
+        surgeX100: opt.surgeX100,
+        currency: opt.currency,
+        quoteToken: opt.quoteToken,
+        position: { lat: p.lat, lng: p.lng, heading: p.heading ?? null },
+      });
+      if (drivers.length >= 15) break;
+    }
+
+    res.json({
+      countryId: country.id,
+      currency: estimateResult.currency,
+      currencyDecimals: estimateResult.currencyDecimals,
+      cityName: estimateResult.cityName,
+      distanceKm: estimateResult.distanceKm,
+      durationMin: estimateResult.durationMin,
+      routePath: estimateResult.routePath,
+      options: estimateResult.options.map((o) => ({
+        vehicleType: o.vehicleType, total: o.total, baseFare: o.baseFare, distanceFare: o.distanceFare, timeFare: o.timeFare,
+        bookingFee: o.bookingFee, surgeX100: o.surgeX100, subtotal: o.subtotal, quoteToken: o.quoteToken,
+      })),
+      drivers,
+    });
+  } catch (err) { next(err); }
+}
+
 // POST /api/rides  { pickup, dropoff, vehicleType, quoteToken?, promoCode?, pickupNote?, paymentMethod? }
 async function requestRide(req, res, next) {
   try {
@@ -199,6 +311,7 @@ async function requestRide(req, res, next) {
     const { pickup, dropoff } = parsePoints(req.body);
     const vehicleType = req.body.vehicleType;
     if (!RIDE_VEHICLE_TYPES.includes(vehicleType)) throw httpError(400, 'Type de véhicule invalide');
+    const details = parseRideDetails(req.body);
     const paymentMethod = req.body.paymentMethod || 'CASH_ON_BOARD';
     // Le paiement mobile money des courses sera branché sur les fournisseurs
     // par pays (services/payment) ; en attendant, paiement à bord uniquement.
@@ -250,6 +363,10 @@ async function requestRide(req, res, next) {
         totalPrice: q.total,
         promoCodeId: q.promo || null,
         paymentMethod,
+        passengers: details.passengers,
+        needs: details.needs,
+        scheduledAt: details.scheduledAt,
+        preferredDriverKey: details.driverKey,
         pickupPin: String(crypto.randomInt(0, 10000)).padStart(4, '0'),
         shareToken: crypto.randomBytes(16).toString('hex'),
       },
@@ -788,7 +905,7 @@ async function driverEarnings(req, res, next) {
 }
 
 module.exports = {
-  getOptions, estimate, requestRide, getActiveRide, listMyRides, getRide, getRideLocations, cancelRide, rateRide,
+  getOptions, estimate, proposals, requestRide, getActiveRide, listMyRides, getRide, getRideLocations, cancelRide, rateRide,
   getReceipt, getSharedRide, getDriverState, driverOnline, driverOffline, driverLocation, acceptOffer, declineOffer,
   driverArrived, startRide, completeRide, driverCancel, listDriverRides, driverEarnings, buildReceipt,
 };

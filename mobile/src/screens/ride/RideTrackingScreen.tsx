@@ -2,8 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View, Text, StyleSheet, Pressable, Linking, Share, Alert, ActivityIndicator, TextInput, ScrollView,
 } from 'react-native';
-import MapView, { Marker, Polyline } from 'react-native-maps';
-import { MAP_PROVIDER } from '../../constants/map';
+import OsmMap, { MapMarker } from '../../components/OsmMap';
 import { useTranslation } from 'react-i18next';
 import { colors, radius, typography } from '../../theme/colors';
 import { useCountry } from '../../context/CountryContext';
@@ -31,7 +30,6 @@ export default function RideTrackingScreen({ route, navigation }: any) {
   const { rideId } = route.params;
   const { t } = useTranslation();
   const { formatMoney } = useCountry();
-  const mapRef = useRef<MapView>(null);
   const [ride, setRide] = useState<Ride | null>(null);
   const [driverPos, setDriverPos] = useState<{ lat: number; lng: number } | null>(null);
   const [cancelling, setCancelling] = useState(false);
@@ -75,14 +73,14 @@ export default function RideTrackingScreen({ route, navigation }: any) {
     };
   }, [rideId]);
 
-  // Cadre la carte sur le chauffeur et le point utile
-  useEffect(() => {
-    if (!ride) return;
+  // Vue de la carte : cadre le chauffeur et le point utile
+  const mapView = React.useMemo(() => {
+    if (!ride) return { key: 'init', center: { lat: 0, lng: 0 }, zoom: 3 };
     const target = ride.status === 'IN_PROGRESS' ? ride.dropoff : ride.pickup;
-    const points = [{ latitude: target.lat, longitude: target.lng }];
-    if (driverPos) points.push({ latitude: driverPos.lat, longitude: driverPos.lng });
-    else points.push({ latitude: ride.pickup.lat, longitude: ride.pickup.lng }, { latitude: ride.dropoff.lat, longitude: ride.dropoff.lng });
-    mapRef.current?.fitToCoordinates(points, { edgePadding: { top: 120, right: 60, bottom: 360, left: 60 }, animated: true });
+    const pts = [{ lat: target.lat, lng: target.lng }];
+    if (driverPos) pts.push(driverPos);
+    else pts.push({ lat: ride.pickup.lat, lng: ride.pickup.lng }, { lat: ride.dropoff.lat, lng: ride.dropoff.lng });
+    return { key: `${ride.status}-${!!driverPos}`, fit: pts, padding: { top: 110, bottom: 340, left: 50, right: 50 } };
   }, [ride?.status, !!driverPos]);
 
   if (!ride) {
@@ -129,20 +127,16 @@ export default function RideTrackingScreen({ route, navigation }: any) {
 
   return (
     <View style={styles.container}>
-      <MapView ref={mapRef} style={StyleSheet.absoluteFillObject} provider={MAP_PROVIDER}
-        initialRegion={{ latitude: ride.pickup.lat, longitude: ride.pickup.lng, latitudeDelta: 0.05, longitudeDelta: 0.05 }}>
-        <Marker coordinate={{ latitude: ride.pickup.lat, longitude: ride.pickup.lng }} pinColor={colors.lagoon} title={t('ride.request.pickup')} />
-        <Marker coordinate={{ latitude: ride.dropoff.lat, longitude: ride.dropoff.lng }} pinColor={colors.coral} title={t('ride.request.dropoff')} />
-        <Polyline
-          coordinates={[{ latitude: ride.pickup.lat, longitude: ride.pickup.lng }, { latitude: ride.dropoff.lat, longitude: ride.dropoff.lng }]}
-          strokeColor={colors.ocean} strokeWidth={3} lineDashPattern={[8, 6]}
-        />
-        {driverPos && active && (
-          <Marker coordinate={{ latitude: driverPos.lat, longitude: driverPos.lng }} anchor={{ x: 0.5, y: 0.5 }}>
-            <View style={styles.carMarker}><Text style={{ fontSize: 18 }}>🚕</Text></View>
-          </Marker>
-        )}
-      </MapView>
+      <OsmMap
+        style={StyleSheet.absoluteFillObject}
+        view={mapView}
+        path={[{ lat: ride.pickup.lat, lng: ride.pickup.lng }, { lat: ride.dropoff.lat, lng: ride.dropoff.lng }]}
+        markers={[
+          { id: 'pickup', kind: 'pickup', lat: ride.pickup.lat, lng: ride.pickup.lng },
+          { id: 'dropoff', kind: 'dropoff', lat: ride.dropoff.lat, lng: ride.dropoff.lng },
+          ...(driverPos && active ? [{ id: 'car', kind: 'car' as const, lat: driverPos.lat, lng: driverPos.lng, selected: true }] : []),
+        ] as MapMarker[]}
+      />
 
       <View style={styles.topBar}>
         <Pressable style={styles.roundBtn} onPress={() => navigation.goBack()}><Text style={styles.roundBtnText}>‹</Text></Pressable>
@@ -157,7 +151,12 @@ export default function RideTrackingScreen({ route, navigation }: any) {
         {ride.status === 'SEARCHING' && (
           <View style={styles.searching}>
             <ActivityIndicator color={colors.ocean} />
-            <Text style={[typography.bodyMuted, { flex: 1 }]}>{t('ride.tracking.searchingHint')}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={typography.h2}>{t('maya.book.waitingFor')}</Text>
+              <Text style={typography.bodyMuted}>{ride.scheduledAt && new Date(ride.scheduledAt).getTime() - Date.now() > 20 * 60000
+                ? t('maya.book.scheduledFor', { date: new Date(ride.scheduledAt).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) })
+                : t('maya.book.waitingHint')}</Text>
+            </View>
           </View>
         )}
 
@@ -208,12 +207,12 @@ export default function RideTrackingScreen({ route, navigation }: any) {
         )}
 
         {ride.status === 'NO_DRIVER' && (
-          <Pressable style={styles.primaryBtn} onPress={() => navigation.replace('RideRequest')}>
+          <Pressable style={styles.primaryBtn} onPress={() => navigation.replace('RideBooking')}>
             <Text style={styles.primaryText}>{t('ride.tracking.retry')}</Text>
           </Pressable>
         )}
         {ride.status === 'CANCELLED' && (
-          <Pressable style={styles.primaryBtn} onPress={() => navigation.replace('RideRequest')}>
+          <Pressable style={styles.primaryBtn} onPress={() => navigation.replace('RideBooking')}>
             <Text style={styles.primaryText}>{t('ride.tracking.newRide')}</Text>
           </Pressable>
         )}

@@ -3,7 +3,7 @@
 const RIDE_INCLUDE = {
   user: { select: { id: true, firstName: true, lastName: true, phone: true, avatarUrl: true, ratingAvg: true, ratingCount: true } },
   independentDriver: {
-    select: { id: true, firstName: true, lastName: true, phone: true, photoUrl: true, ratingAvg: true, ratingCount: true, professionalCode: true },
+    select: { id: true, firstName: true, lastName: true, phone: true, photoUrl: true, ratingAvg: true, ratingCount: true, professionalCode: true, isDemo: true },
   },
   driver: {
     select: {
@@ -26,7 +26,7 @@ function driverSummary(ride, { withPhone }) {
     return {
       kind: 'INDEPENDENT', id: d.id, name: `${d.firstName} ${d.lastName}`.trim(), photoUrl: d.photoUrl,
       rating: Math.round((d.ratingAvg ?? 5) * 10) / 10, ratingCount: d.ratingCount ?? 0,
-      professionalCode: d.professionalCode, agencyName: null, phone: withPhone ? d.phone : null,
+      professionalCode: d.professionalCode, agencyName: null, phone: withPhone && !d.isDemo ? d.phone : null,
     };
   }
   if (ride.driver) {
@@ -67,6 +67,9 @@ function baseView(ride) {
       cancellationFee: ride.cancellationFee,
       promoCode: ride.promoCode?.code || null,
     },
+    passengers: ride.passengers,
+    needs: ride.needs || null,
+    scheduledAt: ride.scheduledAt,
     paymentMethod: ride.paymentMethod,
     paymentStatus: ride.paymentStatus,
     vehicle: ride.vehicle || null,

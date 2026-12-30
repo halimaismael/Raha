@@ -429,6 +429,10 @@ model IndependentDriver {
   ratingCount Int    @default(0)
   rides       Ride[]
 
+  // Chauffeur d'exemple (créé automatiquement par Raha pour les démonstrations) :
+  // son téléphone n'est jamais communiqué et ses courses sont simulées.
+  isDemo Boolean @default(false)
+
   @@map("independent_drivers")
 }
 
@@ -995,6 +999,12 @@ model Ride {
   driver              Driver?            @relation(fields: [driverId], references: [id])
   vehicleId           String?
   vehicle             Vehicle?           @relation(fields: [vehicleId], references: [id])
+
+  // Détails saisis par le passager
+  passengers          Int       @default(1)
+  needs               Json? // { accessibility, wheelchair, pet: {type,size}, luggage, note }
+  scheduledAt         DateTime? // course réservée pour plus tard (null = tout de suite)
+  preferredDriverKey  String? // "I:<id>" ou "A:<id>" : chauffeur choisi par le passager dans la liste
 
   pickupPin  String // code à 4 chiffres donné par le passager pour démarrer la course
   shareToken String @unique // lien public de partage du trajet

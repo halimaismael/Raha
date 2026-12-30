@@ -117,7 +117,7 @@ export default function HomeScreenMaya({ navigation }: any) {
       </View>
 
       {/* Recherche */}
-      <Pressable style={[styles.search, softShadow]} onPress={() => navigation.navigate('TripSearch', {})}>
+      <Pressable style={[styles.search, softShadow]} onPress={() => navigation.navigate('RideBooking')}>
         <Ionicons name="search" size={20} color={colors.ocean} />
         <Text style={styles.searchText}>{t('maya.whereTo')}</Text>
         <View style={styles.searchGo}><Ionicons name="arrow-forward" size={20} color={colors.white} /></View>

@@ -100,6 +100,21 @@ async function findCandidates(ride, settings, excludedKeys) {
     .sort((a, b) => (a.distanceKm - b.distanceKm) || (rating.get(offerKey(b.presence)) - rating.get(offerKey(a.presence))));
 }
 
+// Le chauffeur choisi dans la liste, s'il est toujours en ligne et libre
+async function preferredCandidate(ride, settings, excluded) {
+  const [kind, id] = String(ride.preferredDriverKey).split(':');
+  if (!id || !['I', 'A'].includes(kind)) return [];
+  const presence = await prisma.driverPresence.findUnique({ where: kind === 'I' ? { independentDriverId: id } : { driverId: id } });
+  const staleBefore = new Date(Date.now() - settings.locationStaleSec * 1000);
+  if (!presence || !presence.online || presence.currentRideId || presence.lat == null || presence.countryId !== ride.countryId) return [];
+  if (!presence.locationUpdatedAt || presence.locationUpdatedAt < staleBefore || excluded.has(offerKey(presence))) return [];
+  const busy = await prisma.rideOffer.findFirst({
+    where: { status: 'PENDING', expiresAt: { gt: new Date() }, ...(kind === 'I' ? { independentDriverId: id } : { driverId: id }) },
+  });
+  if (busy) return [];
+  return [{ presence, distanceKm: haversineKm(ride.pickupLat, ride.pickupLng, presence.lat, presence.lng) }];
+}
+
 // Résumé de la course envoyé au chauffeur avec l'offre
 function offerPayload(ride, offer, settings, averageSpeedKmh) {
   const gross = ride.totalPrice + (ride.discount || 0);
@@ -123,6 +138,9 @@ function offerPayload(ride, offer, settings, averageSpeedKmh) {
       earningsNet: gross - commission,
       pickupDistanceKm: Math.round(offer.distanceKm * 10) / 10,
       pickupEtaMin: Math.max(1, Math.round(((offer.distanceKm * 1.3) / (averageSpeedKmh || 30)) * 60)),
+      passengers: ride.passengers,
+      needs: ride.needs || null,
+      scheduledAt: ride.scheduledAt,
       passengerRating: ride.user ? Math.round((ride.user.ratingAvg ?? 5) * 10) / 10 : null,
     },
   };
@@ -168,15 +186,24 @@ async function dispatchNext(rideId) {
     const now = Date.now();
     if (ride.offers.some((o) => o.status === 'PENDING' && o.expiresAt.getTime() > now)) return null; // en attente de réponse
 
+    // Course réservée pour plus tard : la recherche démarre 15 minutes avant l'heure prévue
+    const searchStart = ride.scheduledAt ? Math.max(ride.requestedAt.getTime(), ride.scheduledAt.getTime() - 15 * 60 * 1000) : ride.requestedAt.getTime();
+    if (searchStart > now) return null;
+
     const settings = await getRideSettings(ride.countryId);
-    const elapsed = now - ride.requestedAt.getTime();
+    const elapsed = now - searchStart;
     if (ride.offersCount >= settings.maxOffers || elapsed > settings.searchTimeoutSec * 1000) {
       await markNoDriver(ride);
       return null;
     }
 
     const excluded = new Set(ride.offers.map(offerKey));
-    const candidates = await findCandidates(ride, settings, excluded);
+    // Chauffeur choisi par le passager : il reçoit l'offre en premier
+    let candidates = [];
+    if (ride.preferredDriverKey && !ride.offers.length) {
+      candidates = await preferredCandidate(ride, settings, excluded);
+    }
+    if (!candidates.length) candidates = await findCandidates(ride, settings, excluded);
     if (!candidates.length) return null; // le balayage réessaiera
 
     const { presence, distanceKm } = candidates[0];

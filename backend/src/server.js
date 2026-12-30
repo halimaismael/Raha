@@ -89,6 +89,8 @@ registerRideSocket(io);
 rideEvents.setIo(io);
 // Attribution automatique des courses : délais de réponse et relances
 startSweeper();
+// Chauffeurs d'exemple (~20 par pays) et simulation de leurs courses
+require('./services/ride/demoDrivers.service').startDemoSimulator();
 
 const PORT = process.env.PORT || 4000;
 server.listen(PORT, () => {

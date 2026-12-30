@@ -39,6 +39,47 @@ export interface RideEstimate {
   options: RideOption[];
 }
 
+export interface RideNeeds {
+  accessibility?: boolean;
+  wheelchair?: boolean;
+  pet?: { type: string; size: 'small' | 'medium' | 'large' } | null;
+  luggage?: number;
+  note?: string;
+}
+
+// Chauffeur proposé au passager (liste « chauffeurs près de vous »)
+export interface RideProposalDriver {
+  key: string;
+  name: string;
+  photoUrl?: string | null;
+  rating: number;
+  ratingCount: number;
+  vehicle: { type: RideVehicleType; brand: string; model: string; plateNumber: string; seatCapacity: number; color?: string | null };
+  distanceKm: number;
+  etaMin: number;
+  total: number;
+  subtotal: number;
+  surgeX100: number;
+  currency: string;
+  quoteToken: string;
+  position: { lat: number; lng: number; heading: number | null };
+}
+
+export interface RideProposals {
+  countryId: string;
+  currency: string;
+  currencyDecimals: number;
+  cityName: string | null;
+  distanceKm: number;
+  durationMin: number;
+  routePath: { lat: number; lng: number }[] | null;
+  options: {
+    vehicleType: RideVehicleType; total: number; baseFare: number; distanceFare: number; timeFare: number;
+    bookingFee: number; surgeX100: number; subtotal: number; quoteToken: string;
+  }[];
+  drivers: RideProposalDriver[];
+}
+
 export interface RideDriver {
   kind: 'INDEPENDENT' | 'AGENCY';
   id: string;
@@ -69,6 +110,9 @@ export interface Ride {
   };
   paymentMethod: 'CASH_ON_BOARD' | 'MOBILE_MONEY';
   paymentStatus: 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED';
+  passengers?: number;
+  needs?: RideNeeds | null;
+  scheduledAt?: string | null;
   vehicle: { id: string; type: string; brand: string; model: string; plateNumber: string; photoUrl?: string | null } | null;
   requestedAt: string;
   acceptedAt?: string | null;
@@ -132,8 +176,12 @@ export const ridesApi = {
   options: () => api.get('/rides/options').then((r) => r.data as { enabled: boolean; emergencyNumber: string | null; vehicleTypes: RideVehicleType[] }),
   estimate: (body: { pickup: RidePoint; dropoff: RidePoint; promoCode?: string }) =>
     api.post('/rides/estimate', body).then((r) => r.data as RideEstimate),
-  request: (body: { pickup: RidePoint; dropoff: RidePoint; vehicleType: RideVehicleType; quoteToken?: string; promoCode?: string; pickupNote?: string }) =>
-    api.post('/rides', body).then((r) => r.data as Ride),
+  proposals: (body: { pickup: RidePoint; dropoff: RidePoint; passengers?: number }) =>
+    api.post('/rides/proposals', body).then((r) => r.data as RideProposals),
+  request: (body: {
+    pickup: RidePoint; dropoff: RidePoint; vehicleType: RideVehicleType; quoteToken?: string; promoCode?: string; pickupNote?: string;
+    driverKey?: string; passengers?: number; needs?: RideNeeds | null; scheduledAt?: string | null;
+  }) => api.post('/rides', body).then((r) => r.data as Ride),
   active: () => api.get('/rides/active').then((r) => r.data as Ride | null),
   mine: () => api.get('/rides/mine').then((r) => r.data as Ride[]),
   get: (id: string) => api.get(`/rides/${id}`).then((r) => r.data as Ride),
