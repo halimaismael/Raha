@@ -62,8 +62,8 @@ export default {
   services: {
     DEPLACEMENTS: { title: 'التنقلات', cta: 'تنقّل الآن', description: 'تنقّل مع مايا بسرعة وراحة أينما ذهبت.' },
     TAXI: { title: 'سيارة أجرة', cta: 'اطلب سيارة أجرة', description: 'سيارة أجرة متى احتجت إليها: اختر المركبة والسائق واحجز في ثوانٍ.' },
-    LOCATION: { title: 'تأجير السيارات', cta: 'Maya Drive', description: 'استأجر سيارة بكل سهولة. اختر مركبتك واحجزها للمدة التي تحتاجها وانطلق.' },
-    LIVRAISON: { title: 'التوصيل — Maya Express', cta: 'أرسل طردًا', description: 'أرسل واستلم، مايا تتكفّل بالباقي. توصيل طرودك بسرعة وأمان أينما كنت.' },
+    LOCATION: { title: 'تأجير السيارات', cta: 'Raha Drive', description: 'استأجر سيارة بكل سهولة. اختر مركبتك واحجزها للمدة التي تحتاجها وانطلق.' },
+    LIVRAISON: { title: 'التوصيل — Raha Express', cta: 'أرسل طردًا', description: 'أرسل واستلم، مايا تتكفّل بالباقي. توصيل طرودك بسرعة وأمان أينما كنت.' },
     TRANSFERT: { title: 'النقل من وإلى المطار', cta: 'احجز نقلي', description: 'وصلت للتو؟ نحن في انتظارك. احجز نقلك من المطار وتوجّه إلى وجهتك دون انتظار.' },
   },
   // Textes des écrans (générés à partir des écrans, référence : fr)

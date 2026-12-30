@@ -35,7 +35,7 @@ export default function SosPage() {
       }
       known.current = new Set(data.map((a: any) => a.id));
       const open = data.filter((a: any) => a.status === 'OPEN').length;
-      document.title = open ? `(${open}) SOS — Agence Maya` : 'Agence Maya';
+      document.title = open ? `(${open}) SOS — Agence Raha` : 'Agence Raha';
       setAlerts(data);
       setError(null);
     } catch (err: any) {

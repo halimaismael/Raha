@@ -147,7 +147,7 @@ export default function DriversPage() {
             </select>
           </div>
           <p className="text-xs text-slate">
-            Un identifiant professionnel Maya (RAHA-CH-xxxxxx) sera généré automatiquement. Le chauffeur ne pourra se connecter à son espace qu'une fois son compte activé (bouton "Activer le compte").
+            Un identifiant professionnel Raha (RAHA-CH-xxxxxx) sera généré automatiquement. Le chauffeur ne pourra se connecter à son espace qu'une fois son compte activé (bouton "Activer le compte").
           </p>
           <button type="submit" disabled={saving} className="w-full bg-ocean text-white font-semibold py-3 rounded-full mt-2">
             {saving ? 'Enregistrement...' : 'Ajouter le chauffeur'}
@@ -158,7 +158,7 @@ export default function DriversPage() {
       <Modal open={!!activating} onClose={() => setActivating(null)} title={`Activer le compte de ${activating?.name ?? ''}`}>
         <form onSubmit={handleActivate} className="space-y-4">
           <p className="text-sm text-slate">
-            Choisissez un mot de passe initial pour ce chauffeur. Il pourra ensuite se connecter à son espace professionnel Maya
+            Choisissez un mot de passe initial pour ce chauffeur. Il pourra ensuite se connecter à son espace professionnel Raha
             avec son numéro <span className="font-semibold text-charcoal">{activating?.phone}</span> et ce mot de passe (modifiable ensuite par lui-même).
           </p>
           <div>

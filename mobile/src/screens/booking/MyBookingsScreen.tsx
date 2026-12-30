@@ -40,7 +40,7 @@ function buildMonthGrid(year: number, month: number) {
   return cells;
 }
 
-export default function MyBookingsScreen({ navigation }: any) {
+export default function MyBookingsScreen({ navigation, embedded }: any) {
   const { t } = useTranslation();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
@@ -106,9 +106,11 @@ export default function MyBookingsScreen({ navigation }: any) {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={typography.display}>{t('screens.mesReservations')}</Text>
-      </View>
+      {!embedded && (
+        <View style={styles.header}>
+          <Text style={typography.display}>{t('screens.mesReservations')}</Text>
+        </View>
+      )}
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filtersRow}>
         {FILTERS().map((f) => (

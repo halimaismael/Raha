@@ -34,7 +34,7 @@ const genericHttpProvider = {
     const response = await fetch(process.env.SMS_API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.SMS_API_KEY}` },
-      body: JSON.stringify({ to, message, sender: process.env.SMS_SENDER_ID || 'Maya' }),
+      body: JSON.stringify({ to, message, sender: process.env.SMS_SENDER_ID || 'Raha' }),
     });
     if (!response.ok) return { sent: false, reason: `SMS HTTP ${response.status}` };
     return { sent: true };

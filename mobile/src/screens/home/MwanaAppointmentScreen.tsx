@@ -105,7 +105,7 @@ export default function MwanaAppointmentScreen({ route, navigation }: any) {
       <ScrollView style={styles.container} contentContainerStyle={{ padding: 24, paddingTop: 60, paddingBottom: 60 }}>
         <View style={styles.successBadge}><Text style={{ fontSize: 30 }}>✅</Text></View>
         <Text style={typography.display}>{t('screens.rendezVousConfirme')}</Text>
-        <Text style={styles.successText}>{t('screens.votreDemande')}{' '}{reference}{' '}{t('screens.pour')}{' '}{title || 'Maya Mwana'}{' '}{t('screens.aBienEteEnregistreePresentezVous')}</Text>
+        <Text style={styles.successText}>{t('screens.votreDemande')}{' '}{reference}{' '}{t('screens.pour')}{' '}{title || 'Raha Mwana'}{' '}{t('screens.aBienEteEnregistreePresentezVous')}</Text>
 
         <View style={styles.recapCard}>
           <Text style={styles.recapTitle}>{t('screens.recapitulatifDuRendezVous')}</Text>
@@ -141,7 +141,7 @@ export default function MwanaAppointmentScreen({ route, navigation }: any) {
       <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>{t('screens.retour')}</Text></Pressable>
 
       <Text style={typography.display}>{t('screens.rendezVousEnAgence')}</Text>
-      <Text style={styles.intro}>{t('screens.leService')}{' '}{title || 'Maya Mwana'}{' '}{t('screens.necessiteUneInscriptionEnPersonneJoignez')}</Text>
+      <Text style={styles.intro}>{t('screens.leService')}{' '}{title || 'Raha Mwana'}{' '}{t('screens.necessiteUneInscriptionEnPersonneJoignez')}</Text>
 
       <View style={styles.recapCard}>
         <Text style={styles.recapTitle}>{t('screens.votreDemande')}</Text>

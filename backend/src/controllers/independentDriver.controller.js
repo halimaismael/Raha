@@ -44,7 +44,7 @@ async function validateDriver(req, res, next) {
     const driver = await prisma.independentDriver.findUnique({ where: { id: req.params.id } });
     if (!driver || !canAdminCountry(req.auth, driver.countryId)) return res.status(404).json({ message: "Chauffeur introuvable" });
     const safe = await approve(driver);
-    res.json({ message: `Chauffeur validé. Son identifiant professionnel Maya est ${safe.professionalCode}.`, driver: safe });
+    res.json({ message: `Chauffeur validé. Son identifiant professionnel Raha est ${safe.professionalCode}.`, driver: safe });
   } catch (err) { next(err); }
 }
 
@@ -77,7 +77,7 @@ async function validateDriverByPhone(req, res, next) {
     });
     if (!driver || !canAdminCountry(req.auth, driver.countryId)) return res.status(404).json({ message: "Aucun chauffeur avec ce numéro" });
     const safe = await approve(driver);
-    res.json({ message: `Chauffeur validé. Son identifiant professionnel Maya est ${safe.professionalCode}.`, driver: safe });
+    res.json({ message: `Chauffeur validé. Son identifiant professionnel Raha est ${safe.professionalCode}.`, driver: safe });
   } catch (err) { next(err); }
 }
 

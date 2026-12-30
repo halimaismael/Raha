@@ -24,7 +24,7 @@ export default {
     searchingHint: 'Estamos a propor a sua corrida aos motoristas mais próximos.', pin: 'Código de recolha',
     pinHint: 'Dê este código ao motorista para iniciar a corrida.', call: 'Ligar', share: 'Partilhar', cancel: 'Cancelar',
     cancelTitle: 'Cancelar a corrida?', cancelFeeWarning: 'Pode ser cobrada uma taxa de cancelamento.', cancelConfirm: 'Sim, cancelar', keep: 'Não',
-    shareMessage: 'Estou numa corrida Maya ({{vehicle}}). Siga o meu trajeto em direto: {{url}}', retry: 'Tentar de novo', newRide: 'Nova corrida',
+    shareMessage: 'Estou numa corrida Raha ({{vehicle}}). Siga o meu trajeto em direto: {{url}}', retry: 'Tentar de novo', newRide: 'Nova corrida',
     eta: 'Chega dentro de {{min}} min', price: 'Preço', rateTitle: 'Como foi a sua corrida?', rateDriverTitle: 'Avalie o passageiro',
     commentPlaceholder: 'Algum comentário? (opcional)', sendRating: 'Enviar avaliação', thanks: 'Obrigado pela sua avaliação!',
     receipt: 'Ver o recibo', done: 'Concluído',
@@ -33,8 +33,8 @@ export default {
   receipt: { title: 'Recibo', total: 'Total', paidCash: 'Pago em dinheiro', pending: 'Pagamento pendente', share: 'Partilhar o recibo', driver: 'Motorista', vehicle: 'Veículo' },
   history: { title: 'As minhas corridas', empty: 'Ainda não há corridas.' },
   sos: {
-    button: 'SOS', title: 'Alerta SOS', body: 'A equipa Maya será alertada de imediato com a sua localização.', send: 'Enviar alerta',
-    sent: 'Alerta enviado', sentBody: 'A equipa Maya recebeu o seu alerta e a sua localização.', callEmergency: 'Ligar {{number}}',
+    button: 'SOS', title: 'Alerta SOS', body: 'A equipa Raha será alertada de imediato com a sua localização.', send: 'Enviar alerta',
+    sent: 'Alerta enviado', sentBody: 'A equipa Raha recebeu o seu alerta e a sua localização.', callEmergency: 'Ligar {{number}}',
     error: 'Não foi possível enviar o alerta. Ligue diretamente para os serviços de emergência.',
   },
   driver: {
@@ -45,7 +45,7 @@ export default {
     passengerRating: 'Passageiro ★ {{rating}}', navigate: 'Itinerário', arrived: 'Cheguei', enterPin: 'Código do passageiro',
     start: 'Iniciar a corrida', complete: 'Terminar a corrida', cashCollected: 'Receba {{amount}} em dinheiro', cancelRide: 'Cancelar',
     cancelTitle: 'Cancelar esta corrida?', cancelBody: 'A corrida será proposta a outro motorista.', today: 'Hoje', week: 'Últimos 7 dias',
-    ridesCount: '{{count}} corrida(s)', net: 'Ganhos líquidos', commission: 'Comissão Maya {{percent}} %',
+    ridesCount: '{{count}} corrida(s)', net: 'Ganhos líquidos', commission: 'Comissão Raha {{percent}} %',
     locationNeeded: 'A localização é necessária para receber corridas.', offerTaken: 'Esta corrida já não está disponível.',
   },
   errors: { generic: 'Ocorreu um erro. Tente novamente.' },

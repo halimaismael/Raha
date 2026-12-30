@@ -48,7 +48,7 @@ export default function DashboardPage() {
   return (
     <DashboardShell
       title="Tableau de bord"
-      subtitle="Vue d'ensemble de la plateforme Maya"
+      subtitle="Vue d'ensemble de la plateforme Raha"
     >
       {loading && <p className="text-slate">Chargement...</p>}
       {!loading && error && <div className="bg-red-50 text-red-600 text-sm rounded-xl p-4">{error}</div>}
@@ -79,7 +79,7 @@ export default function DashboardPage() {
             href="/agencies"
           />
           <StatCard
-            label="Rendez-vous Maya Mwana"
+            label="Rendez-vous Raha Mwana"
             value={stats.mwanaRequests.total}
             sub={stats.mwanaRequests.pending > 0 ? `${stats.mwanaRequests.pending} à traiter` : undefined}
             tone="bg-coral/10 text-coral"

@@ -31,7 +31,7 @@ async function createMwanaRequest(req, res, next) {
     const user = await prisma.user.findUnique({ where: { id: req.auth.id }, select: { countryId: true } });
     const country = await countryService.getCountry(user?.countryId || req.countryId);
     if (!countryService.isServiceEnabled(country, 'MWANA')) {
-      return res.status(403).json({ message: "Maya Mwana n'est pas encore disponible dans votre pays." });
+      return res.status(403).json({ message: "Raha Mwana n'est pas encore disponible dans votre pays." });
     }
 
     if (!DURATIONS.includes(duration)) {
@@ -96,7 +96,7 @@ async function createMwanaRequest(req, res, next) {
     const io = req.app.get('io');
     await notifyUser(io, {
       userId: req.auth.id,
-      title: 'Rendez-vous Maya Mwana confirmé',
+      title: 'Rendez-vous Raha Mwana confirmé',
       body: `${reference} — présentez-vous en agence le ${formatDate(appt, { timezone: country.timezone, locale: country.defaultLocale })} avec vos justificatifs d'identité.`,
     });
 

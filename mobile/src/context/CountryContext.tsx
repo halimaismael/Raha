@@ -6,6 +6,7 @@ import { CountryConfig, CountrySummary } from '../types';
 import { FALLBACK_COUNTRY, DEFAULT_COUNTRY_ID } from '../constants/countryFallback';
 import i18n, { applyLanguage, getSavedLanguage, reloadApp, resolveLanguage } from '../i18n';
 import { formatMoney as formatMoneyRaw, toMinor as toMinorRaw, fromMinor as fromMinorRaw, currencyDecimals } from '../utils/money';
+import { isMayaTheme, themeIsMayaFor } from '../theme/colors';
 import { formatDate as formatDateRaw, formatTime as formatTimeRaw } from '../utils/date';
 
 // Le pays est l'élément central de l'app : carte, devise, météo, indicatif
@@ -106,6 +107,8 @@ export function CountryProvider({ children }: { children: React.ReactNode }) {
     ]);
     setCountry(config);
     setNeedsSelection(false);
+    // Le design (Comores / Raha) est fixé au démarrage : on redémarre l'app si le pays choisi en change
+    const themeChanged = themeIsMayaFor(config.id) !== isMayaTheme();
 
     // L'usager connecté : son pays est enregistré sur son compte
     try {
@@ -123,6 +126,7 @@ export function CountryProvider({ children }: { children: React.ReactNode }) {
       setLanguageState(i18n.language);
       if (needsReload) reloadApp();
     }
+    if (themeChanged) reloadApp();
   }, []);
 
   const setLanguage = useCallback(async (lang: string) => {

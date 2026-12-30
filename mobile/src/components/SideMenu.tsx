@@ -66,7 +66,7 @@ export default function SideMenu({
               <Image source={require('../../assets/logo-mark.png')} style={styles.logo} resizeMode="contain" />
             </View>
             <View>
-              <Text style={styles.brand}>MAYA</Text>
+              <Text style={styles.brand}>RAHA</Text>
               <Text style={styles.tagline}>{t('screens.votreTrajetNotrePriorite')}</Text>
             </View>
           </View>

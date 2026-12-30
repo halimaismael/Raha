@@ -10,7 +10,7 @@
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#0B4F4A"
+      "backgroundColor": "#F3EBFE"
     },
     "assetBundlePatterns": [
       "**/*"
@@ -19,7 +19,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "km.comoromove.app",
       "config": {
-        "googleMapsApiKey": "VOTRE_CLE_GOOGLE_MAPS_IOS"
+        "usesNonExemptEncryption": false
       },
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Raha a besoin de votre position pour trouver les véhicules à proximité et suivre votre trajet."
@@ -28,7 +28,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#0B4F4A"
+        "backgroundColor": "#F3EBFE"
       },
       "package": "km.comoromove.app",
       "config": {

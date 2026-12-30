@@ -31,6 +31,7 @@ const serviceRoutes = require('./routes/service.routes');
 const userRoutes = require('./routes/user.routes');
 // Courses à la demande (type Uber/Bolt)
 const rideRoutes = require('./routes/ride.routes');
+const activityRoutes = require('./routes/activity.routes');
 const fareRoutes = require('./routes/fare.routes');
 const promoRoutes = require('./routes/promo.routes');
 const sosRoutes = require('./routes/sos.routes');
@@ -76,6 +77,7 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/mwana-requests', mwanaRoutes);
 app.use('/api/super-admin', superAdminRoutes);
 app.use('/api/rides', rideRoutes);
+app.use('/api/activities', activityRoutes);
 app.use('/api/fares', fareRoutes);
 app.use('/api/promos', promoRoutes);
 app.use('/api/sos', sosRoutes);
@@ -90,5 +92,5 @@ startSweeper();
 
 const PORT = process.env.PORT || 4000;
 server.listen(PORT, () => {
-  console.log(`🚐 Maya API en écoute sur le port ${PORT}`);
+  console.log(`🚐 Raha API en écoute sur le port ${PORT}`);
 });

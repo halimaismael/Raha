@@ -11,7 +11,7 @@ async function resolveSignupCountry(req) {
   const requested = req.body.countryId || req.body.country;
   const country = requested ? await countryService.getCountry(requested) : req.country;
   if (!country || !country.active) {
-    const err = new Error("Ce pays n'est pas (encore) ouvert sur Maya");
+    const err = new Error("Ce pays n'est pas (encore) ouvert sur Raha");
     err.statusCode = 400;
     throw err;
   }
@@ -172,7 +172,7 @@ async function registerAgency(req, res, next) {
       include: { admins: true },
     });
     res.status(201).json({
-      message: `Votre compte a été créé. Votre identifiant professionnel Maya est ${professionalCode}. Vous pouvez dès à présent vous connecter.`,
+      message: `Votre compte a été créé. Votre identifiant professionnel Raha est ${professionalCode}. Vous pouvez dès à présent vous connecter.`,
       agency: { id: agency.id, name: agency.name, status: agency.status, type: agency.type, professionalCode, countryId: agency.countryId },
     });
   } catch (err) {
@@ -216,7 +216,7 @@ async function registerIndependentDriver(req, res, next) {
     });
     const token = signToken({ id: driver.id, role: 'INDEPENDENT_DRIVER', countryId: driver.countryId });
     res.status(201).json({
-      message: "Votre compte a été créé et vous pouvez déjà vous connecter. Votre identifiant professionnel Maya vous sera attribué après validation de votre dossier par notre équipe.",
+      message: "Votre compte a été créé et vous pouvez déjà vous connecter. Votre identifiant professionnel Raha vous sera attribué après validation de votre dossier par notre équipe.",
       token,
       driver: {
         id: driver.id, professionalCode: null, firstName, lastName, phone, email, status: driver.status, countryId: driver.countryId,

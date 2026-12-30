@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { View, Text, Image, Pressable, StyleSheet, FlatList, Dimensions, NativeSyntheticEvent, NativeScrollEvent } from 'react-native';
-import { colors, radius } from '../theme/colors';
+import { colors, radius, isMayaTheme } from '../theme/colors';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const CARD_WIDTH = SCREEN_WIDTH * 0.85;
@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 23, fontWeight: '800', color: colors.white, marginBottom: 9 },
   description: { fontSize: 13.5, color: 'rgba(255,255,255,0.92)', lineHeight: 20, marginBottom: 18 },
   ctaBtn: { alignSelf: 'flex-start', backgroundColor: colors.gold, borderRadius: radius.pill, paddingHorizontal: 18, paddingVertical: 12 },
-  ctaText: { fontSize: 13, fontWeight: '800', color: colors.onyx },
+  ctaText: { fontSize: 13, fontWeight: '800', color: isMayaTheme() ? colors.white : colors.onyx },
   arrow: {
     position: 'absolute',
     top: '50%',

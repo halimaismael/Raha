@@ -24,7 +24,7 @@ export default {
     searchingHint: 'We are offering your ride to the nearest drivers.', pin: 'Pickup code',
     pinHint: 'Give this code to the driver to start the ride.', call: 'Call', share: 'Share', cancel: 'Cancel',
     cancelTitle: 'Cancel the ride?', cancelFeeWarning: 'A cancellation fee may apply.', cancelConfirm: 'Yes, cancel', keep: 'No',
-    shareMessage: 'I am riding with Maya ({{vehicle}}). Follow my trip live: {{url}}', retry: 'Try again', newRide: 'New ride',
+    shareMessage: 'I am riding with Raha ({{vehicle}}). Follow my trip live: {{url}}', retry: 'Try again', newRide: 'New ride',
     eta: 'Arriving in {{min}} min', price: 'Price', rateTitle: 'How was your ride?', rateDriverTitle: 'Rate the passenger',
     commentPlaceholder: 'Any comment? (optional)', sendRating: 'Send rating', thanks: 'Thanks for your rating!',
     receipt: 'View receipt', done: 'Done',
@@ -33,8 +33,8 @@ export default {
   receipt: { title: 'Receipt', total: 'Total', paidCash: 'Paid in cash', pending: 'Payment pending', share: 'Share receipt', driver: 'Driver', vehicle: 'Vehicle' },
   history: { title: 'My rides', empty: 'No rides yet.' },
   sos: {
-    button: 'SOS', title: 'SOS alert', body: 'The Maya team will be alerted immediately with your location.', send: 'Send alert',
-    sent: 'Alert sent', sentBody: 'The Maya team has received your alert and your location.', callEmergency: 'Call {{number}}',
+    button: 'SOS', title: 'SOS alert', body: 'The Raha team will be alerted immediately with your location.', send: 'Send alert',
+    sent: 'Alert sent', sentBody: 'The Raha team has received your alert and your location.', callEmergency: 'Call {{number}}',
     error: 'Could not send the alert. Call emergency services directly.',
   },
   driver: {
@@ -45,7 +45,7 @@ export default {
     passengerRating: 'Passenger ★ {{rating}}', navigate: 'Directions', arrived: "I've arrived", enterPin: 'Code from the passenger',
     start: 'Start ride', complete: 'Complete ride', cashCollected: 'Collect {{amount}} in cash', cancelRide: 'Cancel',
     cancelTitle: 'Cancel this ride?', cancelBody: 'The ride will be offered to another driver.', today: 'Today', week: 'Last 7 days',
-    ridesCount: '{{count}} ride(s)', net: 'Net earnings', commission: 'Maya commission {{percent}}%',
+    ridesCount: '{{count}} ride(s)', net: 'Net earnings', commission: 'Raha commission {{percent}}%',
     locationNeeded: 'Location is required to receive rides.', offerTaken: 'This ride is no longer available.',
   },
   errors: { generic: 'Something went wrong. Please try again.' },

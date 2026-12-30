@@ -24,7 +24,7 @@ module.exports = {
         'line_items[0][quantity]': '1',
         'line_items[0][price_data][currency]': currency.toLowerCase(),
         'line_items[0][price_data][unit_amount]': String(amount),
-        'line_items[0][price_data][product_data][name]': description || `Maya ${reference}`,
+        'line_items[0][price_data][product_data][name]': description || `Raha ${reference}`,
         success_url: `${publicUrl()}/api/payments/return?ref={CHECKOUT_SESSION_ID}`,
         cancel_url: `${publicUrl()}/api/payments/return?ref={CHECKOUT_SESSION_ID}`,
         'metadata[reference]': reference,

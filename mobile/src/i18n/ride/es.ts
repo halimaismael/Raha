@@ -24,7 +24,7 @@ export default {
     searchingHint: 'Ofrecemos tu viaje a los conductores más cercanos.', pin: 'Código de recogida',
     pinHint: 'Da este código al conductor para empezar el viaje.', call: 'Llamar', share: 'Compartir', cancel: 'Cancelar',
     cancelTitle: '¿Cancelar el viaje?', cancelFeeWarning: 'Puede aplicarse una tarifa de cancelación.', cancelConfirm: 'Sí, cancelar', keep: 'No',
-    shareMessage: 'Estoy en un viaje con Maya ({{vehicle}}). Sigue mi trayecto en directo: {{url}}', retry: 'Reintentar', newRide: 'Nuevo viaje',
+    shareMessage: 'Estoy en un viaje con Raha ({{vehicle}}). Sigue mi trayecto en directo: {{url}}', retry: 'Reintentar', newRide: 'Nuevo viaje',
     eta: 'Llega en {{min}} min', price: 'Precio', rateTitle: '¿Qué tal tu viaje?', rateDriverTitle: 'Valora al pasajero',
     commentPlaceholder: '¿Algún comentario? (opcional)', sendRating: 'Enviar valoración', thanks: '¡Gracias por tu valoración!',
     receipt: 'Ver el recibo', done: 'Listo',
@@ -33,8 +33,8 @@ export default {
   receipt: { title: 'Recibo', total: 'Total', paidCash: 'Pagado en efectivo', pending: 'Pago pendiente', share: 'Compartir el recibo', driver: 'Conductor', vehicle: 'Vehículo' },
   history: { title: 'Mis viajes', empty: 'Aún no hay viajes.' },
   sos: {
-    button: 'SOS', title: 'Alerta SOS', body: 'El equipo Maya recibirá la alerta al instante con tu ubicación.', send: 'Enviar alerta',
-    sent: 'Alerta enviada', sentBody: 'El equipo Maya ha recibido tu alerta y tu ubicación.', callEmergency: 'Llamar al {{number}}',
+    button: 'SOS', title: 'Alerta SOS', body: 'El equipo Raha recibirá la alerta al instante con tu ubicación.', send: 'Enviar alerta',
+    sent: 'Alerta enviada', sentBody: 'El equipo Raha ha recibido tu alerta y tu ubicación.', callEmergency: 'Llamar al {{number}}',
     error: 'No se pudo enviar la alerta. Llama directamente a emergencias.',
   },
   driver: {
@@ -45,7 +45,7 @@ export default {
     passengerRating: 'Pasajero ★ {{rating}}', navigate: 'Ruta', arrived: 'He llegado', enterPin: 'Código del pasajero',
     start: 'Empezar el viaje', complete: 'Terminar el viaje', cashCollected: 'Cobra {{amount}} en efectivo', cancelRide: 'Cancelar',
     cancelTitle: '¿Cancelar este viaje?', cancelBody: 'El viaje se ofrecerá a otro conductor.', today: 'Hoy', week: 'Últimos 7 días',
-    ridesCount: '{{count}} viaje(s)', net: 'Ganancias netas', commission: 'Comisión Maya {{percent}} %',
+    ridesCount: '{{count}} viaje(s)', net: 'Ganancias netas', commission: 'Comisión Raha {{percent}} %',
     locationNeeded: 'La ubicación es necesaria para recibir viajes.', offerTaken: 'Este viaje ya no está disponible.',
   },
   errors: { generic: 'Se produjo un error. Inténtalo de nuevo.' },

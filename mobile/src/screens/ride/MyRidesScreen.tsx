@@ -11,7 +11,7 @@ const STATUS_COLORS: Record<string, string> = {
   COMPLETED: colors.success, CANCELLED: colors.danger, NO_DRIVER: colors.danger,
 };
 
-export default function MyRidesScreen({ navigation }: any) {
+export default function MyRidesScreen({ navigation, embedded }: any) {
   const { t } = useTranslation();
   const { formatMoney, formatDate, formatTime } = useCountry();
   const [rides, setRides] = useState<Ride[]>([]);
@@ -23,9 +23,13 @@ export default function MyRidesScreen({ navigation }: any) {
   }, []));
 
   return (
-    <View style={styles.container}>
-      <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>{t('common.back')}</Text></Pressable>
-      <Text style={[typography.display, { marginBottom: 12 }]}>{t('ride.history.title')}</Text>
+    <View style={[styles.container, embedded && { paddingTop: 4 }]}>
+      {!embedded && (
+        <>
+          <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>{t('common.back')}</Text></Pressable>
+          <Text style={[typography.display, { marginBottom: 12 }]}>{t('ride.history.title')}</Text>
+        </>
+      )}
       {loading ? <ActivityIndicator color={colors.ocean} /> : (
         <FlatList
           data={rides}

@@ -3,8 +3,8 @@ import './globals.css';
 import { AuthProvider } from '../context/AuthContext';
 
 export const metadata: Metadata = {
-  title: 'Agence Maya',
-  description: 'Tableau de bord interne Maya : validation des chauffeurs indépendants et des agences, usagers, rendez-vous Maya Mwana.',
+  title: 'Agence Raha',
+  description: 'Tableau de bord interne Raha : validation des chauffeurs indépendants et des agences, usagers, rendez-vous Raha Mwana.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

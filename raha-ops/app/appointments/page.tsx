@@ -122,7 +122,7 @@ export default function AppointmentsPage() {
 
   return (
     <DashboardShell
-      title="Rendez-vous Maya Mwana"
+      title="Rendez-vous Raha Mwana"
       subtitle={
         pendingCount > 0
           ? `${requests.length} rendez-vous au total · ${pendingCount} en attente de traitement`
@@ -132,7 +132,7 @@ export default function AppointmentsPage() {
       {loading && <p className="text-slate">Chargement...</p>}
       {!loading && error && <div className="bg-red-50 text-red-600 text-sm rounded-xl p-4 mb-6">{error}</div>}
       {!loading && !error && requests.length === 0 && (
-        <EmptyState message="Aucun rendez-vous Maya Mwana pour le moment." />
+        <EmptyState message="Aucun rendez-vous Raha Mwana pour le moment." />
       )}
 
       {!loading && !error && requests.length > 0 && (
@@ -243,7 +243,7 @@ function DossierModal({
       >
         <div className="flex items-start justify-between px-6 py-5 border-b border-line sticky top-0 bg-white">
           <div>
-            <div className="text-xs text-slate uppercase tracking-wide font-semibold">Dossier Maya Mwana</div>
+            <div className="text-xs text-slate uppercase tracking-wide font-semibold">Dossier Raha Mwana</div>
             <div className="text-lg font-display font-bold text-charcoal">{request.reference}</div>
           </div>
           <div className="flex items-center gap-3">

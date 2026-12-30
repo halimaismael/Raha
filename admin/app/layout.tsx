@@ -3,7 +3,7 @@ import './globals.css';
 import { AuthProvider } from '../context/AuthContext';
 
 export const metadata: Metadata = {
-  title: 'Maya — Espace Agence',
+  title: 'Raha — Espace Agence',
   description:
     'Votre trajet, notre priorité. Plateforme de gestion des agences de transport : véhicules, chauffeurs, trajets et réservations.',
 };

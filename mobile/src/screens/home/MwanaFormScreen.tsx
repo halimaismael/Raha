@@ -73,7 +73,7 @@ export default function MwanaFormScreen({ route, navigation }: any) {
     }
     setError('');
     navigation.navigate('MwanaAppointment', {
-      title: title || 'Maya Mwana',
+      title: title || 'Raha Mwana',
       duration,
       durationLabel,
       numberOfPeople,
@@ -88,7 +88,7 @@ export default function MwanaFormScreen({ route, navigation }: any) {
       <Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>{t('screens.retour')}</Text></Pressable>
 
       <View style={styles.badge}><Text style={{ fontSize: 26 }}>🚸</Text></View>
-      <Text style={typography.display}>{title || 'Maya Mwana'}</Text>
+      <Text style={typography.display}>{title || 'Raha Mwana'}</Text>
       <Text style={styles.intro}>{t('screens.decrivezVotreBesoinDAccompagnementScolaire')}</Text>
 
       {error ? <Text style={styles.error}>{error}</Text> : null}

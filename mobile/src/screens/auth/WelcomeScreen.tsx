@@ -10,7 +10,7 @@ export default function WelcomeScreen({ navigation }: any) {
   return (
     <View style={styles.container}>
       <View style={styles.hero}>
-        <Image source={require('../../../assets/logo-wordmark.png')} style={styles.logo} resizeMode="contain" accessibilityLabel="Maya" />
+        <Image source={require('../../../assets/logo-wordmark.png')} style={styles.logo} resizeMode="contain" accessibilityLabel="Raha" />
         <Text style={styles.slogan}>{t('app.slogan')}</Text>
         <Text style={styles.tagline}>{t('welcome.tagline', { context: country.id })}</Text>
         <Pressable onPress={() => navigation.navigate('CountrySelect')}>

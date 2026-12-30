@@ -12,7 +12,7 @@ function page(token) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Maya — Trajet partagé</title>
+<title>Raha — Trajet partagé</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
   body { margin: 0; font-family: -apple-system, Segoe UI, Roboto, sans-serif; background: #FBF6EC; color: #1B2A2A; }
@@ -24,7 +24,7 @@ function page(token) {
 </style>
 </head>
 <body>
-<header>Maya — Trajet partagé</header>
+<header>Raha — Trajet partagé</header>
 <div id="map"></div>
 <div class="card">
   <div class="status" id="status">Chargement…</div>
@@ -53,7 +53,7 @@ function page(token) {
     fetch('/api/rides/shared/' + TOKEN).then(function (r) { return r.json(); }).then(function (d) {
       if (!d || !d.reference) { text('status', 'Lien invalide ou expiré'); return; }
       text('status', (LABELS[d.status] || d.status) + ' — ' + d.reference);
-      text('who', d.passengerFirstName ? d.passengerFirstName + ' voyage avec Maya' : '');
+      text('who', d.passengerFirstName ? d.passengerFirstName + ' voyage avec Raha' : '');
       text('route', (d.pickup.name || 'Départ') + ' \\u2192 ' + (d.dropoff.name || 'Arrivée'));
       if (d.driver || d.vehicle) {
         text('vehicle', (d.driver ? 'Chauffeur : ' + d.driver.name + ' (\\u2605 ' + d.driver.rating + ')' : '')

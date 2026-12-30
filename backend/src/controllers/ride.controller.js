@@ -437,7 +437,7 @@ function buildReceipt(ride, country) {
     paymentStatus: ride.paymentStatus,
   };
   receipt.text = [
-    `Maya — Reçu ${receipt.reference}`,
+    `Raha — Reçu ${receipt.reference}`,
     receipt.dateLabel,
     `${receipt.from} → ${receipt.to}`,
     receipt.driver ? `Chauffeur : ${receipt.driver.name}${receipt.vehicle ? ` (${receipt.vehicle.label}, ${receipt.vehicle.plateNumber})` : ''}` : null,
@@ -703,7 +703,7 @@ async function completeRide(req, res, next) {
     await notifyUser(getIo(), {
       userId: ride.userId,
       title: 'Course terminée',
-      body: `Merci d'avoir voyagé avec Maya ! Total : ${money(ride.finalPrice, ride, country)}. Pensez à noter votre chauffeur.`,
+      body: `Merci d'avoir voyagé avec Raha ! Total : ${money(ride.finalPrice, ride, country)}. Pensez à noter votre chauffeur.`,
     });
     const settings = await getRideSettings(ride.countryId);
     res.json(driverView(ride, settings.commissionPercent));

@@ -23,7 +23,7 @@ async function updateMe(req, res, next) {
     let nextCountryId;
     if (countryId) {
       const country = await countryService.getCountry(countryId);
-      if (!country || !country.active) return res.status(400).json({ message: "Ce pays n'est pas ouvert sur Maya" });
+      if (!country || !country.active) return res.status(400).json({ message: "Ce pays n'est pas ouvert sur Raha" });
       nextCountryId = country.id;
     }
     const user = await prisma.user.update({

@@ -317,6 +317,7 @@ model User {
   ratingCount Int               @default(0)
   rides       Ride[]
   promoUses   PromoRedemption[]
+  activities  UserActivity[]
 
   @@map("users")
 }
@@ -1143,4 +1144,49 @@ model SosAlert {
 
   @@index([countryId, status, createdAt])
   @@map("sos_alerts")
+}
+
+
+// ------------------ ACTIVITÉ DE L'USAGER (onglet « Activité » de l'app) ------------------
+// Journal unifié : trajets, commandes de repas, courses moto, colis.
+// `details` (JSON) contient tout ce qu'affiche l'écran de détail : adresses,
+// chauffeur, lignes de facturation, paiement, suivi…
+
+enum ActivityKind {
+  RIDE
+  ORDER
+  MOTO
+  PARCEL
+}
+
+enum ActivityStatus {
+  PENDING
+  ONGOING
+  COMPLETED
+  DELIVERED
+  CANCELLED
+}
+
+model UserActivity {
+  id         String         @id @default(uuid())
+  reference  String         @unique
+  userId     String
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  countryId  String         @default("KM")
+  kind       ActivityKind
+  title      String
+  subtitle   String?
+  // Montant en unité mineure de la devise (ex : 760 = 7,60 EUR)
+  priceMinor Int
+  currency   String         @default("EUR")
+  itemCount  Int?
+  status     ActivityStatus
+  occurredAt DateTime
+  details    Json?
+  // true pour les exemples créés automatiquement à la première ouverture
+  isDemo     Boolean        @default(false)
+  createdAt  DateTime       @default(now())
+
+  @@index([userId, occurredAt])
+  @@map("user_activities")
 }

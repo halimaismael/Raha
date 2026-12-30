@@ -1,11 +1,14 @@
 import React from 'react';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Text } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import { useCountry } from '../context/CountryContext';
-import { colors } from '../theme/colors';
+import { colors, isMayaTheme } from '../theme/colors';
 
 import WelcomeScreen from '../screens/auth/WelcomeScreen';
 import UserWelcomeScreen from '../screens/auth/UserWelcomeScreen';
@@ -42,11 +45,16 @@ import BecomeProfessionalScreen from '../screens/home/BecomeProfessionalScreen';
 import LodgingScreen from '../screens/home/LodgingScreen';
 import MwanaFormScreen from '../screens/home/MwanaFormScreen';
 import MwanaAppointmentScreen from '../screens/home/MwanaAppointmentScreen';
+import ReviewsScreen from '../screens/home/ReviewsScreen';
+import ActivityDetailScreen from '../screens/booking/ActivityDetailScreen';
+import ServiceSoonScreen from '../screens/home/ServiceSoonScreen';
+import OtherServicesScreen from '../screens/home/OtherServicesScreen';
 
 import BookingScreen from '../screens/booking/BookingScreen';
 import RentalBookingScreen from '../screens/booking/RentalBookingScreen';
 import PaymentScreen from '../screens/booking/PaymentScreen';
 import MyBookingsScreen from '../screens/booking/MyBookingsScreen';
+import ActivityScreen from '../screens/booking/ActivityScreen';
 import PlanifierSortieScreen from '../screens/booking/PlanifierSortieScreen';
 
 import TripTrackingScreen from '../screens/tracking/TripTrackingScreen';
@@ -64,11 +72,46 @@ const AuthStack = createNativeStackNavigator();
 const HomeStack = createNativeStackNavigator();
 const ServicesStack = createNativeStackNavigator();
 const BookingsStack = createNativeStackNavigator();
+const ClassicBookingsStack = createNativeStackNavigator();
 const Tabs = createBottomTabNavigator();
 const ProStack = createNativeStackNavigator();
 const ProTabs = createBottomTabNavigator();
 const ProfileStack = createNativeStackNavigator();
 const OnboardingStack = createNativeStackNavigator();
+
+
+// ---- Barre d'onglets « Raha » : carte blanche flottante, très arrondie ----
+
+function useTabBarStyle() {
+  const insets = useSafeAreaInsets();
+  if (!isMayaTheme()) {
+    return { height: 64, paddingBottom: 10, paddingTop: 8, borderTopColor: colors.line } as any;
+  }
+  return {
+    height: 68,
+    paddingTop: 8,
+    paddingBottom: 8,
+    marginHorizontal: 14,
+    marginBottom: Math.max(insets.bottom, 12),
+    borderRadius: 30,
+    borderTopWidth: 0,
+    backgroundColor: colors.white,
+    position: 'relative' as const,
+    shadowColor: '#5B3DD6',
+    shadowOpacity: 0.14,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 10,
+  };
+}
+
+const tabLabelStyle = { fontSize: 11, fontWeight: '700' as const };
+
+function tabIcon(active: string, inactive: string) {
+  return ({ color, focused }: { color: string; focused: boolean }) => (
+    <Ionicons name={(focused ? active : inactive) as any} size={24} color={color} />
+  );
+}
 
 // ---- Usager non connecté : choix du profil puis parcours usager/pro ----
 function AuthNavigator() {
@@ -119,6 +162,10 @@ function sharedBookingScreens(Stack: typeof HomeStack) {
       <Stack.Screen name="RideTracking" component={RideTrackingScreen} />
       <Stack.Screen name="RideReceipt" component={RideReceiptScreen} />
       <Stack.Screen name="MyRides" component={MyRidesScreen} />
+      <Stack.Screen name="ServiceSoon" component={ServiceSoonScreen} />
+      <Stack.Screen name="Reviews" component={ReviewsScreen} />
+      <Stack.Screen name="ActivityDetail" component={ActivityDetailScreen} />
+      <Stack.Screen name="OtherServices" component={OtherServicesScreen} />
     </>
   );
 }
@@ -144,8 +191,8 @@ function ServicesStackNavigator() {
 function BookingsStackNavigator() {
   return (
     <BookingsStack.Navigator screenOptions={{ headerShown: false }}>
-      <BookingsStack.Screen name="MyBookingsMain" component={MyBookingsScreen} />
-      <BookingsStack.Screen name="TripTracking" component={TripTrackingScreen} />
+      <BookingsStack.Screen name="ActivityMain" component={ActivityScreen} />
+      {sharedBookingScreens(BookingsStack)}
     </BookingsStack.Navigator>
   );
 }
@@ -156,11 +203,48 @@ function ProfileStackNavigator() {
     <ProfileStack.Navigator screenOptions={{ headerShown: false }}>
       <ProfileStack.Screen name="ProfileMain" component={ProfileScreen} />
       <ProfileStack.Screen name="CountrySelect" component={CountrySelectScreen} />
+      {sharedBookingScreens(ProfileStack)}
     </ProfileStack.Navigator>
   );
 }
 
-function MainTabs() {
+function MayaTabs() {
+  const tabBarStyle = useTabBarStyle();
+  const { t } = useTranslation();
+  return (
+    <Tabs.Navigator
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: colors.ocean,
+        tabBarInactiveTintColor: colors.slate,
+        tabBarLabelStyle: tabLabelStyle,
+        tabBarStyle,
+      }}
+    >
+      <Tabs.Screen name="Accueil" component={HomeStackNavigator}
+        options={{ title: t('maya.tabHome'), tabBarIcon: tabIcon('home', 'home-outline') }} />
+      <Tabs.Screen name="Services" component={ServicesStackNavigator}
+        options={{ title: t('maya.tabServices'), tabBarIcon: tabIcon('grid', 'grid-outline') }} />
+      <Tabs.Screen name="Activité" component={BookingsStackNavigator}
+        options={{ title: t('maya.tabActivity'), tabBarIcon: tabIcon('receipt', 'receipt-outline') }} />
+      <Tabs.Screen name="Compte" component={ProfileStackNavigator}
+        options={{ title: t('maya.tabAccount'), tabBarIcon: tabIcon('person', 'person-outline') }} />
+    </Tabs.Navigator>
+  );
+}
+
+
+// ---- Design d'origine (Comores) ----
+function ClassicBookingsStackNavigator() {
+  return (
+    <ClassicBookingsStack.Navigator screenOptions={{ headerShown: false }}>
+      <ClassicBookingsStack.Screen name="MyBookingsMain" component={MyBookingsScreen} />
+      <ClassicBookingsStack.Screen name="TripTracking" component={TripTrackingScreen} />
+    </ClassicBookingsStack.Navigator>
+  );
+}
+
+function ClassicTabs() {
   return (
     <Tabs.Navigator
       screenOptions={{
@@ -170,39 +254,33 @@ function MainTabs() {
         tabBarStyle: { height: 64, paddingBottom: 10, paddingTop: 8, borderTopColor: colors.line },
       }}
     >
-      <Tabs.Screen
-        name="Accueil"
-        component={HomeStackNavigator}
-        options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🏠</Text> }}
-      />
-      <Tabs.Screen
-        name="Mes services"
-        component={ServicesStackNavigator}
-        options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🧭</Text> }}
-      />
-      <Tabs.Screen
-        name="Réservations"
-        component={BookingsStackNavigator}
-        options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🎫</Text> }}
-      />
-      <Tabs.Screen
-        name="Profil"
-        component={ProfileStackNavigator}
-        options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>👤</Text> }}
-      />
+      <Tabs.Screen name="Accueil" component={HomeStackNavigator}
+        options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🏠</Text> }} />
+      <Tabs.Screen name="Mes services" component={ServicesStackNavigator}
+        options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🧭</Text> }} />
+      <Tabs.Screen name="Réservations" component={ClassicBookingsStackNavigator}
+        options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🎫</Text> }} />
+      <Tabs.Screen name="Profil" component={ProfileStackNavigator}
+        options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>👤</Text> }} />
     </Tabs.Navigator>
   );
 }
 
+function MainTabs() {
+  return isMayaTheme() ? <MayaTabs /> : <ClassicTabs />;
+}
+
 // ---- Espace chauffeur indépendant ----
 function IndependentDriverTabs() {
+  const proTabBarStyle = useTabBarStyle();
   return (
     <ProTabs.Navigator
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.ocean,
         tabBarInactiveTintColor: colors.slate,
-        tabBarStyle: { height: 64, paddingBottom: 10, paddingTop: 8, borderTopColor: colors.line },
+        tabBarLabelStyle: tabLabelStyle,
+        tabBarStyle: proTabBarStyle,
       }}
     >
       <ProTabs.Screen name="DriverModeTab" component={DriverModeScreen} options={{ title: i18n.t('ride.driver.tab'), tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🟢</Text> }} />
@@ -227,13 +305,15 @@ function IndependentDriverStack() {
 
 // ---- Espace chauffeur d'agence ----
 function AgencyDriverTabs() {
+  const proTabBarStyle = useTabBarStyle();
   return (
     <ProTabs.Navigator
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.ocean,
         tabBarInactiveTintColor: colors.slate,
-        tabBarStyle: { height: 64, paddingBottom: 10, paddingTop: 8, borderTopColor: colors.line },
+        tabBarLabelStyle: tabLabelStyle,
+        tabBarStyle: proTabBarStyle,
       }}
     >
       <ProTabs.Screen name="DriverModeTab" component={DriverModeScreen} options={{ title: i18n.t('ride.driver.tab'), tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🟢</Text> }} />
@@ -286,5 +366,5 @@ export default function RootNavigator() {
     content = <AuthNavigator />;
   }
 
-  return <NavigationContainer>{content}</NavigationContainer>;
+  return <NavigationContainer theme={isMayaTheme() ? { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: colors.sand } } : DefaultTheme}>{content}</NavigationContainer>;
 }

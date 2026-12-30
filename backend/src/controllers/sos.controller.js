@@ -68,7 +68,7 @@ async function raiseSos(req, res, next) {
       await notifyUser(getIo(), {
         userId: actor.userId,
         title: 'Alerte SOS envoyée',
-        body: "L'équipe Maya a reçu votre alerte et votre position. Restez en lieu sûr.",
+        body: "L'équipe Raha a reçu votre alerte et votre position. Restez en lieu sûr.",
       });
     }
     res.status(201).json({ id: alert.id, status: alert.status, emergencyNumber: settings.emergencyNumber });

@@ -52,7 +52,7 @@ export default function IndependentDriversPage() {
   useEffect(() => { load(); }, []);
 
   async function handleValidate(d: PendingDriver) {
-    if (!confirm(`Valider ${d.firstName} ${d.lastName} (${d.phone}) comme chauffeur indépendant Maya ?`)) return;
+    if (!confirm(`Valider ${d.firstName} ${d.lastName} (${d.phone}) comme chauffeur indépendant Raha ?`)) return;
     setBusyId(d.id);
     try {
       const { data } = await api.patch(`/independent-drivers/${d.id}/validate`);

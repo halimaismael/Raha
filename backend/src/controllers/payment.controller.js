@@ -60,7 +60,7 @@ async function initiateMobileMoney(req, res, next) {
         currencyDecimals: country.currencyDecimals,
         phoneNumber: phone,
         reference: booking.reference,
-        description: `Maya ${booking.reference}`,
+        description: `Raha ${booking.reference}`,
         lang: req.headers['accept-language']?.slice(0, 2),
       });
     } catch (err) {
@@ -168,10 +168,10 @@ async function paymentReturn(req, res, next) {
     const updated = await refreshPayment(req, payment);
     const paid = updated?.status === 'PAID';
     const title = paid ? 'Paiement reçu ✅' : updated?.status === 'FAILED' ? 'Paiement non abouti' : 'Paiement en cours de vérification';
-    res.set('Content-Type', 'text/html; charset=utf-8').send(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Maya</title></head>
+    res.set('Content-Type', 'text/html; charset=utf-8').send(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Raha</title></head>
 <body style="font-family:system-ui,sans-serif;text-align:center;padding:48px 24px;color:#1f2937">
-<h2>${title}</h2><p>Vous pouvez fermer cette page et revenir dans l'application Maya.</p>
-<p style="color:#6b7280">You can close this page and return to the Maya app.</p></body></html>`);
+<h2>${title}</h2><p>Vous pouvez fermer cette page et revenir dans l'application Raha.</p>
+<p style="color:#6b7280">You can close this page and return to the Raha app.</p></body></html>`);
   } catch (err) { next(err); }
 }
 

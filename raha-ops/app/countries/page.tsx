@@ -156,7 +156,7 @@ function CountryPanel({ country, allServices, isGlobal, onChanged }: {
             <button
               disabled={saving}
               onClick={() => {
-                if (!confirm(country.active ? `Fermer ${country.name} ? Il disparaîtra des choix de pays.` : `Ouvrir ${country.name} sur Maya ?`)) return;
+                if (!confirm(country.active ? `Fermer ${country.name} ? Il disparaîtra des choix de pays.` : `Ouvrir ${country.name} sur Raha ?`)) return;
                 run(() => api.patch(`/countries/${country.id}`, { active: !country.active }), country.active ? 'Pays fermé.' : 'Pays ouvert.');
               }}
               className="text-xs font-semibold px-4 py-1.5 rounded-full border border-line hover:bg-sand disabled:opacity-50"

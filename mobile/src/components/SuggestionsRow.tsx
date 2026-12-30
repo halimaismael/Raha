@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, Image, StyleSheet, Pressable, ScrollView } from 'react-native';
-import { colors, radius } from '../theme/colors';
+import { colors, radius, isMayaTheme } from '../theme/colors';
 import { useCountry } from '../context/CountryContext';
 import { useTranslation } from 'react-i18next';
 
@@ -18,9 +18,9 @@ export type SuggestionOption = {
 // pas tant que le prix estimé réel n'est pas calculé par le backend.
 const EXAMPLE_PRICES_KMF: Record<string, number> = { GO: 2500, CONFORT: 4000, XL: 6000 };
 const BASE_OPTIONS = [
-  { key: 'GO', name: 'Maya Go', image: require('../../assets/suggestions/raha-go.jpg'), eta: '3 min' },
-  { key: 'CONFORT', name: 'Maya Confort', image: require('../../assets/suggestions/raha-confort.jpg'), eta: '5 min' },
-  { key: 'XL', name: 'Maya XL', image: require('../../assets/suggestions/raha-xl.jpg'), eta: '7 min' },
+  { key: 'GO', name: 'Raha Go', image: require('../../assets/suggestions/raha-go.jpg'), eta: '3 min' },
+  { key: 'CONFORT', name: 'Raha Confort', image: require('../../assets/suggestions/raha-confort.jpg'), eta: '5 min' },
+  { key: 'XL', name: 'Raha XL', image: require('../../assets/suggestions/raha-xl.jpg'), eta: '7 min' },
 ];
 
 export default function SuggestionsRow({ onSelect }: { onSelect: (option: SuggestionOption) => void }) {
@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
     width: 108, alignItems: 'center', backgroundColor: colors.white, borderRadius: radius.md,
     paddingVertical: 12, paddingHorizontal: 8, marginHorizontal: 4, borderWidth: 1.5, borderColor: colors.line,
   },
-  cardActive: { borderColor: colors.gold, backgroundColor: '#FFF8E8' },
+  cardActive: { borderColor: colors.gold, backgroundColor: (isMayaTheme() ? colors.lavenderSoft : '#FFF8E8') },
   imageWrap: { width: '100%', height: 56, marginBottom: 6 },
   image: { width: '100%', height: '100%' },
   name: { fontSize: 11.5, fontWeight: '800', color: colors.charcoal, textAlign: 'center' },

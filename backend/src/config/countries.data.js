@@ -351,14 +351,14 @@ const SERVICES = [
   { id: 'DEPLACEMENTS', name: 'Déplacements (course)', category: 'GENERIC', uiType: 'BUS', purpose: null, sortOrder: 10 },
   { id: 'TAXI', name: 'Taxi', category: 'GENERIC', uiType: 'VOITURE', purpose: 'Course en taxi', sortOrder: 20 },
   { id: 'LOCATION', name: 'Location', category: 'GENERIC', uiType: 'VOITURE', purpose: 'Location de véhicule', sortOrder: 30 },
-  { id: 'LIVRAISON', name: 'Livraison — Maya Express', category: 'GENERIC', uiType: 'CAMION', purpose: 'Livraison de colis', sortOrder: 40 },
+  { id: 'LIVRAISON', name: 'Livraison — Raha Express', category: 'GENERIC', uiType: 'CAMION', purpose: 'Livraison de colis', sortOrder: 40 },
   { id: 'TRANSFERT', name: 'Transfert aéroport', category: 'GENERIC', uiType: 'VOITURE', purpose: 'Transfert aéroport', sortOrder: 50 },
   { id: 'ELEGANCE', name: 'Élégance', category: 'SPECIALIZED', uiType: 'VOITURE', purpose: 'Voyage professionnel', sortOrder: 60, countries: ['KM'] },
   { id: 'NOCES', name: 'Noces', category: 'SPECIALIZED', uiType: 'VOITURE', purpose: 'Mariage / cérémonie', sortOrder: 70, countries: ['KM'] },
-  { id: 'COURSES', name: 'Courses — Maya Market', category: 'SPECIALIZED', uiType: 'VOITURE', purpose: 'Course en ville', sortOrder: 80, countries: ['KM'] },
+  { id: 'COURSES', name: 'Courses — Raha Market', category: 'SPECIALIZED', uiType: 'VOITURE', purpose: 'Course en ville', sortOrder: 80, countries: ['KM'] },
   { id: 'VOYAGE', name: 'Voyage', category: 'SPECIALIZED', uiType: 'BUS', purpose: null, sortOrder: 90, countries: ['KM'] },
   { id: 'VOYAGO', name: 'VoyaGO', category: 'SPECIALIZED', uiType: 'BUS', purpose: null, sortOrder: 100, countries: ['KM'] },
-  { id: 'MWANA', name: 'Maya Mwana', category: 'SPECIALIZED', uiType: 'VOITURE', purpose: 'Accompagnement scolaire', sortOrder: 110, countries: ['KM'] },
+  { id: 'MWANA', name: 'Raha Mwana', category: 'SPECIALIZED', uiType: 'VOITURE', purpose: 'Accompagnement scolaire', sortOrder: 110, countries: ['KM'] },
   { id: 'EXCURSIONS', name: 'Excursions', category: 'SPECIALIZED', uiType: 'MAP', purpose: null, sortOrder: 120, countries: ['KM'] },
 ];
 

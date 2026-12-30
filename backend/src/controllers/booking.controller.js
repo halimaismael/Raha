@@ -517,7 +517,7 @@ const STATUS_MESSAGES = {
   DRIVER_ARRIVING: 'Votre chauffeur est en route.',
   DRIVER_ARRIVED: 'Votre chauffeur est arrivé au point de rendez-vous.',
   TRIP_STARTED: 'Votre trajet a commencé. Bon voyage !',
-  COMPLETED: 'Votre trajet est terminé. Merci d\'avoir voyagé avec Maya.',
+  COMPLETED: 'Votre trajet est terminé. Merci d\'avoir voyagé avec Raha.',
   CANCELLED: 'Votre réservation a été annulée par le professionnel.',
 };
 

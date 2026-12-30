@@ -11,7 +11,7 @@ const NAV = [
   { href: '/independent-drivers', label: 'Chauffeurs indépendants', Icon: IconCar },
   { href: '/agencies', label: 'Agences', Icon: IconBuilding },
   { href: '/users', label: 'Usagers', Icon: IconUser },
-  { href: '/appointments', label: 'Rendez-vous Maya Mwana', Icon: IconRoute },
+  { href: '/appointments', label: 'Rendez-vous Raha Mwana', Icon: IconRoute },
   { href: '/countries', label: 'Pays & services', Icon: IconDashboard },
   // Courses à la demande (type Uber/Bolt)
   { href: '/rides', label: 'Courses à la demande', Icon: IconVan },
@@ -36,14 +36,14 @@ export default function Sidebar() {
       <div className="px-6 py-7 border-b border-white/10">
         <div className="flex items-center gap-3">
           <span className="flex-shrink-0 w-10 h-10 rounded-xl overflow-hidden shadow-soft flex items-center justify-center">
-            <Image src="/logo-mark.png" alt="Maya" width={32} height={32} className="w-full h-full object-contain" priority />
+            <Image src="/logo-mark.png" alt="Raha" width={32} height={32} className="w-full h-full object-contain" priority />
           </span>
           <div>
-            <div className="text-lg font-display font-bold leading-tight">Agence Maya</div>
+            <div className="text-lg font-display font-bold leading-tight">Agence Raha</div>
             <div className="text-[11px] text-ylang/90 italic leading-tight mt-0.5">Espace interne</div>
           </div>
         </div>
-        <div className="text-xs text-sand/50 mt-3 uppercase tracking-wide font-medium">Équipe Maya</div>
+        <div className="text-xs text-sand/50 mt-3 uppercase tracking-wide font-medium">Équipe Raha</div>
         <CountrySwitcher />
       </div>
 

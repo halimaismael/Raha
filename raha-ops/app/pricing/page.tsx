@@ -218,7 +218,7 @@ export default function PricingPage() {
               <label>Rayon maximum (km)<input className={input} value={settings.maxSearchRadiusKm ?? ''} onChange={(e) => setSettings({ ...settings, maxSearchRadiusKm: e.target.value })} /></label>
               <label>Chauffeurs sollicités max<input className={input} value={settings.maxOffers ?? ''} onChange={(e) => setSettings({ ...settings, maxOffers: e.target.value })} /></label>
               <label>Durée max de recherche (s)<input className={input} value={settings.searchTimeoutSec ?? ''} onChange={(e) => setSettings({ ...settings, searchTimeoutSec: e.target.value })} /></label>
-              <label>Commission Maya (%)<input className={input} value={settings.commissionPercent ?? ''} onChange={(e) => setSettings({ ...settings, commissionPercent: e.target.value })} /></label>
+              <label>Commission Raha (%)<input className={input} value={settings.commissionPercent ?? ''} onChange={(e) => setSettings({ ...settings, commissionPercent: e.target.value })} /></label>
               <label>Numéro d'urgence (SOS)<input className={input} value={settings.emergencyNumber ?? ''} placeholder="ex : 112" onChange={(e) => setSettings({ ...settings, emergencyNumber: e.target.value })} /></label>
             </div>
             <div className="flex items-center gap-3 mt-4">

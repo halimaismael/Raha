@@ -51,7 +51,7 @@ export default function UsersPage() {
                 <th className="px-6 py-3 font-semibold">Téléphone</th>
                 <th className="px-6 py-3 font-semibold">Email</th>
                 <th className="px-6 py-3 font-semibold">Réservations</th>
-                <th className="px-6 py-3 font-semibold">Maya Mwana</th>
+                <th className="px-6 py-3 font-semibold">Raha Mwana</th>
                 <th className="px-6 py-3 font-semibold">Inscrit le</th>
               </tr>
             </thead>

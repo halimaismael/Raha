@@ -92,15 +92,15 @@ export default function RegisterPage() {
         <form onSubmit={handleSubmit} className="w-full max-w-md">
           <div className="flex items-center gap-2.5 mb-8">
             <span className="w-9 h-9 rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0">
-              <Image src="/logo-mark.png" alt="Maya" width={28} height={28} className="w-full h-full object-contain" priority />
+              <Image src="/logo-mark.png" alt="Raha" width={28} height={28} className="w-full h-full object-contain" priority />
             </span>
             <div>
-              <div className="text-base font-display font-bold text-charcoal leading-tight">Maya</div>
+              <div className="text-base font-display font-bold text-charcoal leading-tight">Raha</div>
               <div className="text-[11px] text-coral italic leading-tight">Votre trajet, notre priorité</div>
             </div>
           </div>
 
-          <h2 className="text-2xl font-bold text-charcoal mb-1 font-display">Rejoindre Maya</h2>
+          <h2 className="text-2xl font-bold text-charcoal mb-1 font-display">Rejoindre Raha</h2>
           <p className="text-slate mb-6 text-sm">
             Mettez vos véhicules à disposition des usagers de votre pays.
           </p>

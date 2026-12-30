@@ -5,9 +5,23 @@ import { parsePhoneNumberFromString, CountryCode } from 'libphonenumber-js';
 export function toE164(raw: string, countryIso?: string): string | null {
   if (!raw) return null;
   const cleaned = raw.trim().replace(/^00/, '+');
-  const parsed = parsePhoneNumberFromString(cleaned, countryIso as CountryCode | undefined);
-  if (!parsed || !parsed.isPossible()) return null;
-  return parsed.number;
+  const iso = countryIso as CountryCode | undefined;
+
+  // Plusieurs lectures possibles : le « 0 » du début est tantôt un préfixe
+  // national à retirer (ex : Comores), tantôt une partie du numéro (ex : Bénin
+  // depuis fin 2024, où les numéros ont 10 chiffres et commencent par 01).
+  // On garde la première lecture qui est un numéro VALIDE, sinon la première possible.
+  const candidates = [cleaned];
+  if (!cleaned.startsWith('+')) candidates.push(cleaned.replace(/^0+/, ''));
+
+  let possible: string | null = null;
+  for (const c of candidates) {
+    const parsed = parsePhoneNumberFromString(c, iso);
+    if (!parsed) continue;
+    if (parsed.isValid()) return parsed.number;
+    if (!possible && parsed.isPossible()) possible = parsed.number;
+  }
+  return possible;
 }
 
 // Exemple de saisie pour un pays, ex : "+269 …"

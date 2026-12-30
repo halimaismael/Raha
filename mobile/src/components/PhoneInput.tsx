@@ -36,10 +36,9 @@ export default function PhoneInput({
   useEffect(() => { setDial(country); }, [country.id]);
 
   function emit(nextLocal: string, nextDial = dial) {
-    const raw = nextLocal.trim().startsWith('+') || nextLocal.trim().startsWith('00')
-      ? nextLocal.trim()
-      : `${nextDial.dialCode}${nextLocal.replace(/^0+/, '')}`;
-    const e164 = toE164(raw, nextDial.id);
+    // Le numéro est interprété selon les règles du pays choisi (zéro initial
+    // inclus quand il fait partie du numéro, comme au Bénin).
+    const e164 = toE164(nextLocal.trim(), nextDial.id);
     onChange(e164 || nextLocal, !!e164);
   }
 

@@ -35,7 +35,7 @@ async function loadDriverContext(auth) {
       include: { vehicles: { where: { status: 'ACTIVE', type: { in: RIDE_VEHICLE_TYPES } } } },
     });
     if (!d) throw httpError(404, 'Chauffeur introuvable');
-    if (d.status !== 'APPROVED') throw httpError(403, "Votre dossier doit être validé par Maya avant de recevoir des courses");
+    if (d.status !== 'APPROVED') throw httpError(403, "Votre dossier doit être validé par Raha avant de recevoir des courses");
     return { countryId: d.countryId, vehicles: d.vehicles, name: `${d.firstName} ${d.lastName}` };
   }
   if (auth.role === 'AGENCY_DRIVER') {
