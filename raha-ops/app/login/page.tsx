@@ -37,7 +37,7 @@ export default function LoginPage() {
         </div>
 
         <div className="relative z-10">
-          <p className="text-coral font-display italic text-lg mb-3">Équipe Raha · Comores</p>
+          <p className="text-coral font-display italic text-lg mb-3">Équipe Raha</p>
           <h1 className="text-sand text-4xl font-display font-bold leading-tight max-w-md">
             Toute la plateforme, sous contrôle.
           </h1>
@@ -67,7 +67,7 @@ export default function LoginPage() {
             </span>
             <div>
               <div className="text-base font-display font-bold text-charcoal leading-tight">Raha Ops</div>
-              <div className="text-[11px] text-coral italic leading-tight">Équipe Raha · Comores</div>
+              <div className="text-[11px] text-coral italic leading-tight">Équipe Raha</div>
             </div>
           </div>
 

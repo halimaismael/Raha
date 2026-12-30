@@ -35,3 +35,10 @@ export function formatDate(value: string | Date, timezone?: string, opts?: Intl.
     return new Date(value).toLocaleDateString('fr-FR');
   }
 }
+
+// Montants par devise ({ KMF: 2500, EUR: 1200 }) : jamais additionnés entre devises.
+export function formatMoneyMap(map: Record<string, number> | undefined | null) {
+  const entries = Object.entries(map || {}).filter(([, v]) => v);
+  if (!entries.length) return '—';
+  return entries.map(([cur, amount]) => formatMoney(amount, cur)).join(' · ');
+}

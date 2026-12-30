@@ -18,6 +18,8 @@ router.post('/application/submit', driver, ctrl.submit);
 const admin = requireAuth(['SUPER_ADMIN']);
 router.get('/admin/stats', admin, ctrl.adminStats);
 router.get('/admin/applications', admin, ctrl.adminList);
+router.get('/admin/drivers', admin, ctrl.adminDrivers);
+router.get('/admin/analytics', admin, ctrl.adminAnalytics);
 router.get('/admin/documents/:id', admin, ctrl.adminDocument);
 router.patch('/admin/documents/:id', admin, ctrl.adminReviewDocument);
 router.post('/admin/applications/:id/approve', admin, ctrl.adminApprove);

@@ -42,7 +42,7 @@ export default function DashboardPage() {
   }, []);
 
   return (
-    <DashboardShell title="Tableau de bord" subtitle="Vue d'ensemble de Raha aux Comores">
+    <DashboardShell title="Tableau de bord" subtitle="Vue d'ensemble de Raha">
       {loading && <p className="text-slate">Chargement...</p>}
       {!loading && error && <div className="bg-red-50 text-red-600 text-sm rounded-xl p-4">{error}</div>}
 

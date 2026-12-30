@@ -3,14 +3,16 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '../context/AuthContext';
-import { IconDashboard, IconUser, IconCar, IconLogout, IconVan, IconTicket, IconSparkle, IconMapPin } from './Icons';
+import { IconDashboard, IconUser, IconCar, IconRoute, IconLogout, IconVan, IconTicket, IconSparkle, IconMapPin } from './Icons';
 import CountrySwitcher from './CountrySwitcher';
 
 const NAV = [
   { href: '/dashboard', label: 'Tableau de bord', Icon: IconDashboard },
   { href: '/drive-applications', label: 'Candidatures Raha Drive', Icon: IconCar },
+  { href: '/drivers', label: 'Chauffeurs', Icon: IconCar },
   { href: '/users', label: 'Clients Raha', Icon: IconUser },
   { href: '/rides', label: 'Courses', Icon: IconVan },
+  { href: '/analytics', label: 'Analyses', Icon: IconRoute },
   { href: '/pricing', label: 'Tarifs des courses', Icon: IconTicket },
   { href: '/promos', label: 'Codes promo', Icon: IconSparkle },
   { href: '/sos', label: 'Alertes SOS', Icon: IconMapPin },
@@ -36,7 +38,7 @@ export default function Sidebar() {
           </span>
           <div>
             <div className="text-lg font-display font-bold leading-tight">Raha Ops</div>
-            <div className="text-[11px] text-coral italic leading-tight mt-0.5">Équipe Raha · Comores</div>
+            <div className="text-[11px] text-coral italic leading-tight mt-0.5">Équipe Raha</div>
           </div>
         </div>
                 <CountrySwitcher />

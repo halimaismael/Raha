@@ -364,3 +364,194 @@ exports.adminReject = async (req, res, next) => {
     res.json({ ok: true });
   } catch (err) { next(err); }
 };
+
+// ───────────────────────── Raha Ops : chauffeurs et analyses ─────────────────────────
+
+// Exclut les courses simulées des chauffeurs d'exemple (sauf demande explicite).
+function realRidesFilter(includeDemo) {
+  return includeDemo ? {} : { OR: [{ independentDriverId: null }, { independentDriver: { isDemo: false } }] };
+}
+const isTrue = (v) => v === '1' || v === 'true';
+
+// GET /api/drive/admin/drivers?status=ALL|APPROVED|PENDING|SUSPENDED|ONLINE&q=&demo=1
+exports.adminDrivers = async (req, res, next) => {
+  try {
+    const countryId = adminCountryFilter(req);
+    const st = String(req.query.status || 'ALL').toUpperCase();
+    const q = String(req.query.q || '').trim();
+    const where = { ...(countryId ? { countryId } : {}), ...(isTrue(req.query.demo) ? {} : { isDemo: false }) };
+    if (['APPROVED', 'PENDING', 'SUSPENDED'].includes(st)) where.status = st;
+    if (q) where.OR = [
+      { firstName: { contains: q, mode: 'insensitive' } }, { lastName: { contains: q, mode: 'insensitive' } },
+      { phone: { contains: q } }, { email: { contains: q, mode: 'insensitive' } }, { professionalCode: { contains: q, mode: 'insensitive' } },
+    ];
+    const presence = await prisma.driverPresence.findMany({
+      where: { online: true, independentDriverId: { not: null }, ...(countryId ? { countryId } : {}) },
+      select: { independentDriverId: true, onlineSince: true, currentRideId: true },
+    });
+    const onlineMap = new Map(presence.map((p) => [p.independentDriverId, p]));
+    if (st === 'ONLINE') where.id = { in: [...onlineMap.keys()] };
+
+    const drivers = await prisma.independentDriver.findMany({
+      where, orderBy: { createdAt: 'desc' }, take: 300,
+      select: {
+        id: true, professionalCode: true, firstName: true, lastName: true, phone: true, email: true, countryId: true,
+        photoUrl: true, status: true, zones: true, licenseNumber: true, ratingAvg: true, ratingCount: true, createdAt: true, isDemo: true,
+        vehicles: { select: { id: true, type: true, brand: true, model: true, plateNumber: true, year: true, status: true } },
+        application: { select: { id: true, reference: true, status: true, program: true, submittedAt: true } },
+      },
+    });
+    const ids = drivers.map((d) => d.id);
+    const grouped = ids.length ? await prisma.ride.groupBy({
+      by: ['independentDriverId', 'status', 'currency'],
+      where: { independentDriverId: { in: ids } },
+      _count: { _all: true }, _sum: { finalPrice: true, actualDistanceKm: true, distanceKm: true }, _max: { requestedAt: true },
+    }) : [];
+    const stats = new Map();
+    for (const g of grouped) {
+      const s = stats.get(g.independentDriverId) || { rides: 0, completed: 0, cancelled: 0, earnings: {}, distanceKm: 0, lastRideAt: null };
+      s.rides += g._count._all;
+      if (g.status === 'COMPLETED') {
+        s.completed += g._count._all;
+        s.earnings[g.currency] = (s.earnings[g.currency] || 0) + (g._sum.finalPrice || 0);
+        s.distanceKm += g._sum.actualDistanceKm || g._sum.distanceKm || 0;
+      }
+      if (g.status === 'CANCELLED') s.cancelled += g._count._all;
+      if (g._max.requestedAt && (!s.lastRideAt || g._max.requestedAt > s.lastRideAt)) s.lastRideAt = g._max.requestedAt;
+      stats.set(g.independentDriverId, s);
+    }
+    const empty = { rides: 0, completed: 0, cancelled: 0, earnings: {}, distanceKm: 0, lastRideAt: null };
+    res.json(drivers.map((d) => ({
+      ...d,
+      online: onlineMap.has(d.id),
+      onlineSince: onlineMap.get(d.id)?.onlineSince || null,
+      onRide: !!onlineMap.get(d.id)?.currentRideId,
+      stats: { ...empty, ...(stats.get(d.id) || {}), distanceKm: Math.round(((stats.get(d.id) || empty).distanceKm) * 10) / 10 },
+    })));
+  } catch (err) { next(err); }
+};
+
+// GET /api/drive/admin/analytics?days=30&demo=0 : analyses par pays et par période
+exports.adminAnalytics = async (req, res, next) => {
+  try {
+    const countryId = adminCountryFilter(req);
+    const days = Math.min(365, Math.max(1, parseInt(req.query.days, 10) || 30));
+    const includeDemo = isTrue(req.query.demo);
+    const now = new Date();
+    const since = new Date(now.getTime() - days * 86400000);
+    const prevSince = new Date(since.getTime() - days * 86400000);
+    const scope = countryId ? { countryId } : {};
+    const baseWhere = { ...scope, ...realRidesFilter(includeDemo) };
+
+    const rides = await prisma.ride.findMany({
+      where: { ...baseWhere, requestedAt: { gte: since } },
+      select: {
+        countryId: true, cityName: true, status: true, vehicleType: true, currency: true, finalPrice: true,
+        totalPrice: true, distanceKm: true, actualDistanceKm: true, requestedAt: true, acceptedAt: true,
+        completedAt: true, independentDriverId: true, userId: true,
+      },
+      take: 50000,
+    });
+    const [prevTotal, prevCompleted] = await Promise.all([
+      prisma.ride.count({ where: { ...baseWhere, requestedAt: { gte: prevSince, lt: since } } }),
+      prisma.ride.count({ where: { ...baseWhere, status: 'COMPLETED', requestedAt: { gte: prevSince, lt: since } } }),
+    ]);
+
+    const countries = await prisma.country.findMany({ where: countryId ? { id: countryId } : {}, select: { id: true, name: true, flag: true, currency: true, currencyDecimals: true, timezone: true } });
+    const cMap = new Map(countries.map((c) => [c.id, c]));
+
+    const blank = () => ({ rides: 0, completed: 0, cancelled: 0, noDriver: 0, active: 0, revenue: {}, distanceKm: 0, waitSec: 0, waitN: 0, passengers: new Set(), driversSet: new Set() });
+    const total = blank();
+    const perCountry = new Map();
+    const perVehicle = {}; const perCity = {}; const perDay = {}; const perDriver = new Map(); const perHour = Array(24).fill(0);
+    const dayKey = (d, tz) => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: tz || 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); } catch { return d.toISOString().slice(0, 10); } };
+    const hourOf = (d, tz) => { try { return parseInt(new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', hour: '2-digit', hour12: false }).format(d), 10) % 24; } catch { return d.getUTCHours(); } };
+
+    for (const r of rides) {
+      const tz = cMap.get(r.countryId)?.timezone;
+      const buckets = [total, perCountry.get(r.countryId) || (perCountry.set(r.countryId, blank()), perCountry.get(r.countryId))];
+      for (const b of buckets) {
+        b.rides++; b.passengers.add(r.userId); if (r.independentDriverId) b.driversSet.add(r.independentDriverId);
+        if (r.status === 'COMPLETED') {
+          b.completed++;
+          b.revenue[r.currency] = (b.revenue[r.currency] || 0) + (r.finalPrice ?? r.totalPrice ?? 0);
+          b.distanceKm += r.actualDistanceKm ?? r.distanceKm ?? 0;
+        } else if (r.status === 'CANCELLED') b.cancelled++;
+        else if (r.status === 'NO_DRIVER') b.noDriver++;
+        else b.active++;
+        if (r.acceptedAt) { b.waitSec += (r.acceptedAt - r.requestedAt) / 1000; b.waitN++; }
+      }
+      const dk = dayKey(r.requestedAt, tz);
+      const day = perDay[dk] || (perDay[dk] = { date: dk, rides: 0, completed: 0, cancelled: 0 });
+      day.rides++; if (r.status === 'COMPLETED') day.completed++; if (r.status === 'CANCELLED' || r.status === 'NO_DRIVER') day.cancelled++;
+      perVehicle[r.vehicleType] = (perVehicle[r.vehicleType] || 0) + 1;
+      if (r.cityName) perCity[r.cityName] = (perCity[r.cityName] || 0) + 1;
+      perHour[hourOf(r.requestedAt, tz)]++;
+      if (r.independentDriverId && r.status === 'COMPLETED') {
+        const p = perDriver.get(r.independentDriverId) || { id: r.independentDriverId, completed: 0, revenue: {} };
+        p.completed++; p.revenue[r.currency] = (p.revenue[r.currency] || 0) + (r.finalPrice ?? r.totalPrice ?? 0);
+        perDriver.set(r.independentDriverId, p);
+      }
+    }
+
+    // Série quotidienne continue (jours sans course = 0)
+    const refTz = countryId ? cMap.get(countryId)?.timezone : 'UTC';
+    const daily = [];
+    for (let i = days - 1; i >= 0; i--) {
+      const k = dayKey(new Date(now.getTime() - i * 86400000), refTz);
+      daily.push(perDay[k] || { date: k, rides: 0, completed: 0, cancelled: 0 });
+    }
+
+    // Comptes par pays : clients, chauffeurs, candidatures
+    const cw = countryId ? { countryId } : {};
+    const realDrv = { ...(includeDemo ? {} : { isDemo: false }), ...cw };
+    const [usersAll, usersNew, drvAll, drvNew, presence, apps] = await Promise.all([
+      prisma.user.groupBy({ by: ['countryId'], _count: { _all: true }, where: cw }),
+      prisma.user.groupBy({ by: ['countryId'], _count: { _all: true }, where: { ...cw, createdAt: { gte: since } } }),
+      prisma.independentDriver.groupBy({ by: ['countryId', 'status'], _count: { _all: true }, where: realDrv }),
+      prisma.independentDriver.groupBy({ by: ['countryId'], _count: { _all: true }, where: { ...realDrv, createdAt: { gte: since } } }),
+      prisma.driverPresence.groupBy({ by: ['countryId'], _count: { _all: true }, where: { online: true, ...cw } }),
+      prisma.driverApplication.findMany({ where: { driver: realDrv }, select: { status: true, driver: { select: { countryId: true } } } }),
+    ]);
+    const num = (arr, key) => Object.fromEntries(arr.map((g) => [g.countryId, g._count._all]));
+    const uAll = num(usersAll); const uNew = num(usersNew); const dNew = num(drvNew); const online = num(presence);
+    const dApproved = {}; const dPending = {};
+    for (const g of drvAll) { if (g.status === 'APPROVED') dApproved[g.countryId] = g._count._all; if (g.status === 'PENDING') dPending[g.countryId] = g._count._all; }
+    const appBy = {};
+    for (const a of apps) {
+      const c = a.driver.countryId; const o = appBy[c] || (appBy[c] = { toReview: 0, approved: 0, rejected: 0, draft: 0 });
+      if (a.status === 'SUBMITTED' || a.status === 'IN_REVIEW') o.toReview++; else if (a.status === 'APPROVED') o.approved++; else if (a.status === 'REJECTED') o.rejected++; else o.draft++;
+    }
+
+    const fmt = (b) => ({
+      rides: b.rides, completed: b.completed, cancelled: b.cancelled, noDriver: b.noDriver, active: b.active,
+      completionRate: b.rides ? Math.round((b.completed / b.rides) * 1000) / 10 : 0,
+      revenue: b.revenue, distanceKm: Math.round(b.distanceKm),
+      avgWaitSec: b.waitN ? Math.round(b.waitSec / b.waitN) : null,
+      activePassengers: b.passengers.size, activeDrivers: b.driversSet.size,
+    });
+    const allIds = new Set([...cMap.keys(), ...perCountry.keys(), ...Object.keys(uAll), ...Object.keys(dApproved)]);
+    const byCountry = [...allIds].filter((id) => !countryId || id === countryId).map((id) => {
+      const c = cMap.get(id) || { id, name: id, flag: '', currency: '', currencyDecimals: 0 };
+      return {
+        country: c, ...fmt(perCountry.get(id) || blank()),
+        clients: uAll[id] || 0, newClients: uNew[id] || 0,
+        drivers: dApproved[id] || 0, pendingDrivers: dPending[id] || 0, newDrivers: dNew[id] || 0, onlineDrivers: online[id] || 0,
+        applications: appBy[id] || { toReview: 0, approved: 0, rejected: 0, draft: 0 },
+      };
+    }).sort((a, b) => b.rides - a.rides || (b.clients - a.clients));
+
+    const topIds = [...perDriver.values()].sort((a, b) => b.completed - a.completed).slice(0, 10);
+    const names = topIds.length ? await prisma.independentDriver.findMany({ where: { id: { in: topIds.map((t) => t.id) } }, select: { id: true, firstName: true, lastName: true, countryId: true, professionalCode: true, ratingAvg: true } }) : [];
+    const nameMap = new Map(names.map((n) => [n.id, n]));
+    const topDrivers = topIds.map((t) => ({ ...t, driver: nameMap.get(t.id) || null }));
+    const top = (obj, n) => Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0, n).map(([name, count]) => ({ name, count }));
+
+    res.json({
+      period: { days, since, until: now }, includeDemo, scope: countryId || 'ALL',
+      totals: { ...fmt(total), previousRides: prevTotal, previousCompleted: prevCompleted,
+        growthRides: prevTotal ? Math.round(((rides.length - prevTotal) / prevTotal) * 1000) / 10 : null },
+      daily, byCountry, vehicleTypes: top(perVehicle, 10), cities: top(perCity, 10), hours: perHour, topDrivers,
+    });
+  } catch (err) { next(err); }
+};

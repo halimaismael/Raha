@@ -2,7 +2,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '../lib/api';
-import { CountryLite } from '../lib/countries';
+import { CountryLite, COUNTRY_FILTER_KEY, getCountryFilter } from '../lib/countries';
 
 interface Admin { id: string; name: string; email: string; scope?: 'GLOBAL' | 'COUNTRY'; countryId?: string | null }
 
@@ -29,7 +29,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const stored = localStorage.getItem('raha_ops_admin');
     if (stored) setAdmin(JSON.parse(stored));
-    setFilterState('KM');
+    setFilterState(getCountryFilter());
     setLoading(false);
   }, []);
 
@@ -43,8 +43,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isGlobal = !!admin && (admin.scope || 'GLOBAL') === 'GLOBAL';
 
   function setCountryFilter(id: string) {
-    // Comores uniquement : le filtre pays reste fixé sur KM.
-    setFilterState('KM');
+    // '' = tous les pays ; sinon le pays choisi (Comores par défaut).
+    localStorage.setItem(COUNTRY_FILTER_KEY, id || 'ALL');
+    setFilterState(id);
   }
 
   function countryOf(id?: string | null) {
@@ -61,6 +62,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   function logout() {
     localStorage.removeItem('raha_ops_token');
     localStorage.removeItem('raha_ops_admin');
+    localStorage.removeItem(COUNTRY_FILTER_KEY);
     setFilterState('KM');
     setAdmin(null);
   }
