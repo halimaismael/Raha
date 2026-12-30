@@ -429,6 +429,9 @@ model IndependentDriver {
   ratingCount Int    @default(0)
   rides       Ride[]
 
+  // Raha Drive : dossier de candidature (étapes, documents, suivi)
+  application DriverApplication?
+
   // Chauffeur d'exemple (créé automatiquement par Raha pour les démonstrations) :
   // son téléphone n'est jamais communiqué et ses courses sont simulées.
   isDemo Boolean @default(false)
@@ -1289,4 +1292,57 @@ model OutingMessage {
 
   @@index([outingId, createdAt])
   @@map("outing_messages")
+}
+
+// ============================================================
+// RAHA DRIVE : candidature des chauffeurs (app « Raha Drive »)
+// ------------------------------------------------------------
+// Dossier en 6 étapes : informations personnelles, véhicule, documents,
+// option, vérification, envoi. L'équipe Raha vérifie chaque document puis
+// valide le dossier (attribution de l'identifiant RAHA-CH-xxxxxx).
+model DriverApplication {
+  id            String    @id @default(uuid())
+  driverId      String    @unique
+  driver        IndependentDriver @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  reference     String    @unique // ex: RD-2026-1234
+  status        String    @default("DRAFT") // DRAFT | SUBMITTED | IN_REVIEW | APPROVED | REJECTED
+  step          Int       @default(1)
+  birthDate     DateTime?
+  address       String?
+  program       String    @default("DRIVE") // DRIVE | ELLES (conductrices)
+  vehicleOption String    @default("OWN") // OWN : mon propre véhicule
+  vehicleType   String    @default("VOITURE") // TAXI | VOITURE
+  brand         String?
+  model         String?
+  year          Int?
+  plate         String?
+  color         String?
+  seats         Int       @default(4)
+  vehicleId     String?
+  acceptedTerms Boolean   @default(false)
+  submittedAt   DateTime?
+  reviewedAt    DateTime?
+  rejectionReason String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  documents DriverDocument[]
+
+  @@index([status])
+  @@map("driver_applications")
+}
+
+model DriverDocument {
+  id            String   @id @default(uuid())
+  applicationId String
+  application   DriverApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  kind          String // ID | LICENSE | REGISTRATION | INSURANCE | INSPECTION
+  fileData      String // image en base64 (data URI)
+  status        String   @default("RECEIVED") // RECEIVED | REVIEWING | VALIDATED | REJECTED
+  rejectReason  String?
+  uploadedAt    DateTime @default(now())
+  reviewedAt    DateTime?
+
+  @@unique([applicationId, kind])
+  @@map("driver_documents")
 }

@@ -9,6 +9,7 @@ import CountrySwitcher from './CountrySwitcher';
 const NAV = [
   { href: '/dashboard', label: 'Tableau de bord', Icon: IconDashboard },
   { href: '/independent-drivers', label: 'Chauffeurs indépendants', Icon: IconCar },
+  { href: '/drive-applications', label: 'Candidatures Raha Drive', Icon: IconCar },
   { href: '/agencies', label: 'Agences', Icon: IconBuilding },
   { href: '/users', label: 'Usagers', Icon: IconUser },
   { href: '/appointments', label: 'Rendez-vous Raha Mwana', Icon: IconRoute },

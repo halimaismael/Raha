@@ -20,6 +20,7 @@ async function approve(driver) {
     where: { id: driver.id },
     data: { status: 'APPROVED', professionalCode },
   });
+  try { await prisma.driverApplication.updateMany({ where: { driverId: driver.id }, data: { status: 'APPROVED', reviewedAt: new Date() } }); } catch (e) { /* sans dossier Raha Drive */ }
   const { passwordHash, ...safe } = updated;
   return safe;
 }
