@@ -51,7 +51,6 @@ export default function UsersPage() {
                 <th className="px-6 py-3 font-semibold">Téléphone</th>
                 <th className="px-6 py-3 font-semibold">Email</th>
                 <th className="px-6 py-3 font-semibold">Réservations</th>
-                <th className="px-6 py-3 font-semibold">Raha Mwana</th>
                 <th className="px-6 py-3 font-semibold">Inscrit le</th>
               </tr>
             </thead>
@@ -63,7 +62,6 @@ export default function UsersPage() {
                   <td className="px-6 py-4 text-slate">{u.phone}</td>
                   <td className="px-6 py-4 text-slate">{u.email || '—'}</td>
                   <td className="px-6 py-4 text-slate tabular-nums">{u._count.bookings}</td>
-                  <td className="px-6 py-4 text-slate tabular-nums">{u._count.mwanaRequests}</td>
                   <td className="px-6 py-4 text-slate">{fmtDate(u.createdAt, countryOf(u.countryId)?.timezone)}</td>
                 </tr>
               ))}

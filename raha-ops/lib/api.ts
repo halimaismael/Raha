@@ -10,7 +10,7 @@ api.interceptors.request.use((config) => {
     if (token) config.headers.Authorization = `Bearer ${token}`;
     // Admin global : filtre pays choisi dans la barre latérale (ignoré côté
     // serveur pour un admin pays, qui ne voit que son pays).
-    const filter = localStorage.getItem('raha_ops_country_filter');
+    const filter = 'KM'; // Raha Ops : Comores uniquement
     if (filter && !(config.params && 'country' in config.params)) {
       config.params = { ...(config.params || {}), country: filter };
     }

@@ -5,16 +5,16 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        ocean: '#0B4F4A',
-        oceanDark: '#063431',
-        lagoon: '#17B6A7',
-        coral: '#F0784B',
-        ylang: '#F2B705',
-        sand: '#FBF6EC',
-        sandDeep: '#F0E8D6',
-        charcoal: '#1B2A2A',
-        slate: '#5B6B6A',
-        line: '#E1D9C8',
+        ocean: '#6C3CE9',
+        oceanDark: '#4A22B8',
+        lagoon: '#8B6BF0',
+        coral: '#A78BFA',
+        ylang: '#F59E0B',
+        sand: '#F4F0FF',
+        sandDeep: '#EDE7FF',
+        charcoal: '#1F1A33', onyx: '#1E1537',
+        slate: '#6B6585',
+        line: '#E4DDF7',
       },
       borderRadius: { xl2: '22px' },
       fontFamily: {
@@ -33,8 +33,8 @@ const config: Config = {
         ],
       },
       boxShadow: {
-        soft: '0 1px 2px rgba(27, 42, 42, 0.04), 0 8px 24px -12px rgba(27, 42, 42, 0.12)',
-        card: '0 1px 2px rgba(27, 42, 42, 0.04), 0 1px 1px rgba(27, 42, 42, 0.03)',
+        soft: '0 1px 2px rgba(74, 34, 184, 0.05), 0 8px 24px -12px rgba(74, 34, 184, 0.18)',
+        card: '0 1px 2px rgba(74, 34, 184, 0.05), 0 1px 1px rgba(74, 34, 184, 0.03)',
       },
     },
   },

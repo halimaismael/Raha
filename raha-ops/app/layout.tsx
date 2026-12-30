@@ -3,8 +3,8 @@ import './globals.css';
 import { AuthProvider } from '../context/AuthContext';
 
 export const metadata: Metadata = {
-  title: 'Agence Raha',
-  description: 'Tableau de bord interne Raha : validation des chauffeurs indépendants et des agences, usagers, rendez-vous Raha Mwana.',
+  title: 'Raha Ops',
+  description: 'Raha Ops : espace interne de l\'équipe Raha (Comores) — candidatures Raha Drive, clients, courses.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

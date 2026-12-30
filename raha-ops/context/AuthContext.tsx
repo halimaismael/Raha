@@ -2,7 +2,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '../lib/api';
-import { CountryLite, COUNTRY_FILTER_KEY } from '../lib/countries';
+import { CountryLite } from '../lib/countries';
 
 interface Admin { id: string; name: string; email: string; scope?: 'GLOBAL' | 'COUNTRY'; countryId?: string | null }
 
@@ -24,12 +24,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [admin, setAdmin] = useState<Admin | null>(null);
   const [loading, setLoading] = useState(true);
   const [countries, setCountries] = useState<CountryLite[]>([]);
-  const [countryFilter, setFilterState] = useState('');
+  const [countryFilter, setFilterState] = useState('KM');
 
   useEffect(() => {
     const stored = localStorage.getItem('raha_ops_admin');
     if (stored) setAdmin(JSON.parse(stored));
-    setFilterState(localStorage.getItem(COUNTRY_FILTER_KEY) || '');
+    setFilterState('KM');
     setLoading(false);
   }, []);
 
@@ -43,9 +43,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isGlobal = !!admin && (admin.scope || 'GLOBAL') === 'GLOBAL';
 
   function setCountryFilter(id: string) {
-    if (id) localStorage.setItem(COUNTRY_FILTER_KEY, id);
-    else localStorage.removeItem(COUNTRY_FILTER_KEY);
-    setFilterState(id);
+    // Comores uniquement : le filtre pays reste fixé sur KM.
+    setFilterState('KM');
   }
 
   function countryOf(id?: string | null) {
@@ -62,8 +61,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   function logout() {
     localStorage.removeItem('raha_ops_token');
     localStorage.removeItem('raha_ops_admin');
-    localStorage.removeItem(COUNTRY_FILTER_KEY);
-    setFilterState('');
+    setFilterState('KM');
     setAdmin(null);
   }
 

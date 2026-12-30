@@ -28,33 +28,33 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex bg-sand">
-      <div className="hidden lg:flex w-1/2 bg-ocean relative overflow-hidden flex-col justify-between p-14">
+      <div className="hidden lg:flex w-1/2 bg-onyx relative overflow-hidden flex-col justify-between p-14">
         <div className="flex items-center gap-3 relative z-10">
           <span className="w-11 h-11 rounded-xl overflow-hidden shadow-soft flex items-center justify-center flex-shrink-0">
             <Image src="/logo-mark.png" alt="Raha" width={36} height={36} className="w-full h-full object-contain" priority />
           </span>
-          <div className="text-sand text-xl font-display font-bold tracking-tight">Agence Raha</div>
+          <div className="text-sand text-xl font-display font-bold tracking-tight">Raha Ops</div>
         </div>
 
         <div className="relative z-10">
-          <p className="text-ylang font-display italic text-lg mb-3">Espace interne — équipe Raha</p>
+          <p className="text-coral font-display italic text-lg mb-3">Équipe Raha · Comores</p>
           <h1 className="text-sand text-4xl font-display font-bold leading-tight max-w-md">
             Toute la plateforme, sous contrôle.
           </h1>
           <p className="text-sand/70 mt-4 max-w-sm">
-            Chauffeurs indépendants, agences, usagers et rendez-vous Raha Mwana — validez et
+            Candidatures Raha Drive, clients, courses et alertes aux Comores — validez et
             supervisez tout depuis un seul endroit, réservé à l'équipe Raha.
           </p>
         </div>
 
         <div className="relative z-10 flex gap-8 text-sand/60 text-sm font-medium">
-          <span>Chauffeurs</span>
-          <span>Agences</span>
-          <span>Usagers</span>
-          <span>Rendez-vous</span>
+          <span>Raha Drive</span>
+          <span>Clients</span>
+          <span>Courses</span>
+          <span>SOS</span>
         </div>
 
-        <div className="absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-lagoon/20" />
+        <div className="absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-lagoon/25" />
         <div className="absolute -top-16 -left-16 w-64 h-64 rounded-full bg-coral/10" />
         <div className="absolute top-1/3 -right-10 w-40 h-40 rounded-full bg-ylang/10" />
       </div>
@@ -66,8 +66,8 @@ export default function LoginPage() {
               <Image src="/logo-mark.png" alt="Raha" width={28} height={28} className="w-full h-full object-contain" priority />
             </span>
             <div>
-              <div className="text-base font-display font-bold text-charcoal leading-tight">Agence Raha</div>
-              <div className="text-[11px] text-coral italic leading-tight">Espace interne — équipe Raha</div>
+              <div className="text-base font-display font-bold text-charcoal leading-tight">Raha Ops</div>
+              <div className="text-[11px] text-coral italic leading-tight">Équipe Raha · Comores</div>
             </div>
           </div>
 
