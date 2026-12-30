@@ -26,6 +26,7 @@ export default function App() {
 
       const { AuthProvider } = require('./src/context/AuthContext');
       const { CountryProvider } = require('./src/context/CountryContext');
+      const { NotificationsProvider } = require('./src/context/NotificationsContext');
       const RootNavigator = require('./src/navigation/RootNavigator').default;
       const ErrorBoundary = require('./src/components/ErrorBoundary').default;
 
@@ -34,8 +35,10 @@ export default function App() {
           <ErrorBoundary>
             <CountryProvider>
               <AuthProvider>
-                <StatusBar style="dark" />
-                <RootNavigator />
+                <NotificationsProvider>
+                  <StatusBar style="dark" />
+                  <RootNavigator />
+                </NotificationsProvider>
               </AuthProvider>
             </CountryProvider>
           </ErrorBoundary>

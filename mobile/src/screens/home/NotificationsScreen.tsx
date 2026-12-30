@@ -5,6 +5,7 @@ import { colors, radius, typography } from '../../theme/colors';
 import { api } from '../../services/api';
 import { useCountry } from '../../context/CountryContext';
 import { useTranslation } from 'react-i18next';
+import { useNotifications } from '../../context/NotificationsContext';
 
 interface Notif { id: string; title: string; body: string; read: boolean; createdAt: string }
 
@@ -13,6 +14,7 @@ export default function NotificationsScreen({ navigation }: any) {
   const { formatDate } = useCountry();
   const [notifications, setNotifications] = useState<Notif[]>([]);
   const [loading, setLoading] = useState(true);
+  const { refresh } = useNotifications();
 
   useFocusEffect(
     useCallback(() => {
@@ -25,6 +27,7 @@ export default function NotificationsScreen({ navigation }: any) {
   async function markRead(id: string) {
     await api.patch(`/notifications/${id}/read`);
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+    refresh();
   }
 
   return (

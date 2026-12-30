@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { colors, radius, softShadow } from '../../theme/colors';
 import { useCountry } from '../../context/CountryContext';
+import { useNotifications } from '../../context/NotificationsContext';
 import { useServices, AppService } from '../../constants/services';
 import { useWeather } from '../../hooks/useWeather';
 import { describeWeatherCode } from '../../utils/weather';
@@ -34,6 +35,7 @@ const TRUST_INITIALS: [string, string, string][] = [
 export default function HomeScreenMaya({ navigation }: any) {
   const { t } = useTranslation();
   const { country, capital, formatDate, formatTime } = useCountry();
+  const { unread } = useNotifications();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 5000);
@@ -91,7 +93,7 @@ export default function HomeScreenMaya({ navigation }: any) {
         </View>
         <Pressable style={styles.bell} onPress={() => navigation.navigate('Notifications')}>
           <Ionicons name="notifications-outline" size={22} color={colors.charcoal} />
-          <View style={styles.bellDot} />
+          {unread > 0 && <View style={styles.bellDot} />}
         </Pressable>
       </View>
 

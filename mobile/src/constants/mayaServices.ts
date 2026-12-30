@@ -19,8 +19,8 @@ export const MAYA_SERVICES: Record<string, MayaService> = {
   LOCATION: { key: 'LOCATION', image: require('../../assets/maya/location.png'), route: 'RentalIntro' },
   REPAS: { key: 'REPAS', image: require('../../assets/maya/repas.png'), route: 'ServiceSoon', soon: true },
   SHOPPING: { key: 'SHOPPING', image: require('../../assets/maya/shopping.png'), route: 'CoursesIntro', params: { purpose: 'Course en ville' } },
-  MOTO: { key: 'MOTO', image: require('../../assets/maya/moto.png'), route: 'ServiceSoon', soon: true },
-  VELOS: { key: 'VELOS', image: require('../../assets/maya/velos.png'), route: 'ServiceSoon', soon: true },
+  MOTO: { key: 'MOTO', image: require('../../assets/maya/moto.png'), route: 'OutingsHome' },
+  VELOS: { key: 'VELOS', image: require('../../assets/maya/velos.png'), route: 'OutingsHome' },
   DIVERS: { key: 'DIVERS', image: require('../../assets/maya/divers.png'), route: 'OtherServices' },
 };
 

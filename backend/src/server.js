@@ -32,6 +32,7 @@ const userRoutes = require('./routes/user.routes');
 // Courses à la demande (type Uber/Bolt)
 const rideRoutes = require('./routes/ride.routes');
 const activityRoutes = require('./routes/activity.routes');
+const outingRoutes = require('./routes/outing.routes');
 const fareRoutes = require('./routes/fare.routes');
 const promoRoutes = require('./routes/promo.routes');
 const sosRoutes = require('./routes/sos.routes');
@@ -78,6 +79,7 @@ app.use('/api/mwana-requests', mwanaRoutes);
 app.use('/api/super-admin', superAdminRoutes);
 app.use('/api/rides', rideRoutes);
 app.use('/api/activities', activityRoutes);
+app.use('/api/outings', outingRoutes);
 app.use('/api/fares', fareRoutes);
 app.use('/api/promos', promoRoutes);
 app.use('/api/sos', sosRoutes);
@@ -91,6 +93,7 @@ rideEvents.setIo(io);
 startSweeper();
 // Chauffeurs d'exemple (~20 par pays) et simulation de leurs courses
 require('./services/ride/demoDrivers.service').startDemoSimulator();
+setTimeout(() => require('./services/outing/demo.service').ensureOutingDemo().catch((e) => console.error('[outings-demo]', e.message)), 15000);
 
 const PORT = process.env.PORT || 4000;
 server.listen(PORT, () => {

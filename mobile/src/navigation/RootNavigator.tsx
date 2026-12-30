@@ -61,6 +61,9 @@ import TripTrackingScreen from '../screens/tracking/TripTrackingScreen';
 // Courses à la demande (type Uber/Bolt)
 import RideRequestScreen from '../screens/ride/RideRequestScreen';
 import RideBookingScreen from '../screens/ride/RideBookingScreen';
+import OutingsHomeScreen from '../screens/outings/OutingsHomeScreen';
+import OutingCreateScreen from '../screens/outings/OutingCreateScreen';
+import OutingRoomScreen from '../screens/outings/OutingRoomScreen';
 import RideProposalsScreen from '../screens/ride/RideProposalsScreen';
 import RideTrackingScreen from '../screens/ride/RideTrackingScreen';
 import RideReceiptScreen from '../screens/ride/RideReceiptScreen';
@@ -162,6 +165,9 @@ function sharedBookingScreens(Stack: typeof HomeStack) {
       <Stack.Screen name="TripTracking" component={TripTrackingScreen} />
       <Stack.Screen name="RideRequest" component={RideRequestScreen} />
       <Stack.Screen name="RideBooking" component={RideBookingScreen} />
+      <Stack.Screen name="OutingsHome" component={OutingsHomeScreen} />
+      <Stack.Screen name="OutingCreate" component={OutingCreateScreen} />
+      <Stack.Screen name="OutingRoom" component={OutingRoomScreen} />
       <Stack.Screen name="RideProposals" component={RideProposalsScreen} />
       <Stack.Screen name="RideTracking" component={RideTrackingScreen} />
       <Stack.Screen name="RideReceipt" component={RideReceiptScreen} />

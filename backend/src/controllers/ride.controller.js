@@ -375,6 +375,13 @@ async function requestRide(req, res, next) {
 
     // Recherche du chauffeur le plus proche (immédiate, puis par le balayage)
     dispatchNext(ride.id).catch((err) => console.error('[dispatch]', err.message));
+    notifyUser(getIo(), {
+      userId: ride.userId,
+      title: ride.scheduledAt ? 'Course réservée' : 'Course demandée',
+      body: ride.scheduledAt
+        ? 'Votre course est réservée. Nous chercherons un chauffeur avant l\'heure prévue.'
+        : 'Votre demande est envoyée. Nous attendons la réponse du chauffeur.',
+    }).catch(() => {});
     res.status(201).json(passengerView(ride));
   } catch (err) { next(err); }
 }

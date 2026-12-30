@@ -1200,3 +1200,93 @@ model UserActivity {
   @@index([userId, occurredAt])
   @@map("user_activities")
 }
+
+// ============================================================
+// RAHA VÉLOS / RAHA MOTO : location + sorties solo ou en groupe
+// (zones = villes du pays + secteurs calculés ; voir outing.controller.js)
+// ============================================================
+model RentalVehicle {
+  id                String   @id @default(uuid())
+  countryId         String
+  cityId            String
+  kind              String // BIKE | MOTO
+  name              String
+  helmet            Boolean  @default(true)
+  pricePerHourMinor Int
+  lat               Float
+  lng               Float
+  available         Boolean  @default(true)
+  isDemo            Boolean  @default(false)
+  createdAt         DateTime @default(now())
+
+  @@index([countryId, cityId, kind])
+  @@map("rental_vehicles")
+}
+
+model Outing {
+  id          String    @id @default(uuid())
+  hostId      String?
+  hostName    String
+  countryId   String
+  cityId      String
+  zoneKey     String
+  zoneName    String
+  zoneLat     Float
+  zoneLng     Float
+  kind        String // BIKE | MOTO
+  mode        String // SOLO | GROUP
+  title       String
+  status      String    @default("PLANNED") // PLANNED | ACTIVE | DONE | CANCELLED
+  isPublic    Boolean   @default(true)
+  startsAt    DateTime
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  vehicleId   String?
+  vehicleName String?
+  hours       Int       @default(1)
+  priceMinor  Int       @default(0)
+  currency    String    @default("")
+  inviteCode  String    @unique
+  maxMembers  Int       @default(10)
+  isDemo      Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+
+  members  OutingMember[]
+  messages OutingMessage[]
+
+  @@index([countryId, cityId, status])
+  @@map("outings")
+}
+
+model OutingMember {
+  id         String   @id @default(uuid())
+  outingId   String
+  outing     Outing   @relation(fields: [outingId], references: [id], onDelete: Cascade)
+  userId     String?
+  name       String
+  distanceKm Float    @default(0)
+  lastLat    Float?
+  lastLng    Float?
+  lastAt     DateTime?
+  vehicleId  String?
+  vehicleName String?
+  priceMinor Int      @default(0)
+  joinedAt   DateTime @default(now())
+
+  @@unique([outingId, userId])
+  @@index([userId])
+  @@map("outing_members")
+}
+
+model OutingMessage {
+  id         String   @id @default(uuid())
+  outingId   String
+  outing     Outing   @relation(fields: [outingId], references: [id], onDelete: Cascade)
+  userId     String?
+  authorName String
+  text       String
+  createdAt  DateTime @default(now())
+
+  @@index([outingId, createdAt])
+  @@map("outing_messages")
+}
