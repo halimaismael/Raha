@@ -36,7 +36,7 @@ export default function RideProposalsScreen({ route, navigation }: any) {
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
-      const res = await ridesApi.proposals({ pickup, dropoff, passengers });
+      const res = await ridesApi.proposals({ pickup, dropoff, passengers, elles: !!needs?.elles });
       setData(res);
       setError('');
       // On garde le choix s'il est toujours disponible, sinon le plus proche
@@ -90,7 +90,10 @@ export default function RideProposalsScreen({ route, navigation }: any) {
         passengers, needs: needs && Object.keys(needs).length ? needs : null, scheduledAt,
         pickupNote: needs?.note || undefined,
       });
-      navigation.replace('RideTracking', { rideId: ride.id });
+      // Trajet programmé plus tard : on l'affiche dans le calendrier
+      const later = scheduledAt && new Date(scheduledAt).getTime() - Date.now() > 20 * 60000;
+      if (later) navigation.replace('RideCalendar', { focus: scheduledAt, booked: ride.id });
+      else navigation.replace('RideTracking', { rideId: ride.id });
     } catch (err: any) {
       const existing = err?.response?.data?.rideId;
       if (existing) navigation.replace('RideTracking', { rideId: existing });

@@ -26,9 +26,6 @@ export default function UserWelcomeScreen({ navigation }: any) {
         <Pressable style={styles.secondaryBtn} onPress={() => navigation.navigate('Login')}>
           <Text style={styles.secondaryBtnText}>{t('auth.haveAccount')}</Text>
         </Pressable>
-        <Pressable onPress={() => navigation.navigate('Welcome')}>
-          <Text style={styles.backLink}>{t('auth.notMe')}</Text>
-        </Pressable>
       </View>
     </View>
   );

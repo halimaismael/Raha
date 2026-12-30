@@ -40,6 +40,7 @@ export interface RideEstimate {
 }
 
 export interface RideNeeds {
+  elles?: boolean; // Raha Elles : chauffeuses du programme Elles
   accessibility?: boolean;
   wheelchair?: boolean;
   pet?: { type: string; size: 'small' | 'medium' | 'large' } | null;
@@ -176,7 +177,7 @@ export const ridesApi = {
   options: () => api.get('/rides/options').then((r) => r.data as { enabled: boolean; emergencyNumber: string | null; vehicleTypes: RideVehicleType[] }),
   estimate: (body: { pickup: RidePoint; dropoff: RidePoint; promoCode?: string }) =>
     api.post('/rides/estimate', body).then((r) => r.data as RideEstimate),
-  proposals: (body: { pickup: RidePoint; dropoff: RidePoint; passengers?: number }) =>
+  proposals: (body: { pickup: RidePoint; dropoff: RidePoint; passengers?: number; elles?: boolean }) =>
     api.post('/rides/proposals', body).then((r) => r.data as RideProposals),
   request: (body: {
     pickup: RidePoint; dropoff: RidePoint; vehicleType: RideVehicleType; quoteToken?: string; promoCode?: string; pickupNote?: string;

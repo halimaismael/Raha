@@ -71,6 +71,20 @@ const COUNTRIES = [
     ],
   },
   {
+    id: 'FR', iso3: 'FRA', name: 'France', nameEn: 'France', flag: '🇫🇷',
+    currency: 'EUR', currencyDecimals: 2, dialCode: '+33', timezone: 'Europe/Paris',
+    defaultLocale: 'fr', languages: ['fr'],
+    mapCenterLat: 48.8566, mapCenterLng: 2.3522, mapLatitudeDelta: 0.12, mapLongitudeDelta: 0.12,
+    averageSpeedKmh: 25,
+    paymentProviders: ['CARD'],
+    driverDocuments: EUROPE_DRIVER_DOCUMENTS,
+    cities: [
+      ['Paris', 48.8566, 2.3522, true], ['Lyon', 45.764, 4.8357], ['Marseille', 43.2965, 5.3698],
+      ['Toulouse', 43.6047, 1.4442], ['Nice', 43.7102, 7.262], ['Nantes', 47.2184, -1.5536],
+      ['Strasbourg', 48.5734, 7.7521], ['Bordeaux', 44.8378, -0.5792], ['Lille', 50.6292, 3.0573],
+    ],
+  },
+  {
     id: 'CU', iso3: 'CUB', name: 'Cuba', nameEn: 'Cuba', flag: '🇨🇺',
     currency: 'CUP', currencyDecimals: 2, dialCode: '+53', timezone: 'America/Havana',
     defaultLocale: 'es', languages: ['es'],

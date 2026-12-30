@@ -94,7 +94,7 @@ export default function MesServicesScreenMaya({ navigation }: any) {
         </View>
 
         {/* Bandeau Raha Elles */}
-        <Pressable style={[styles.elles, softShadow]} onPress={() => navigation.navigate('ServiceSoon', { key: 'ELLES' })}>
+        <Pressable style={[styles.elles, softShadow]} onPress={() => navigation.navigate('ElleIntro')}>
           <Ionicons name="shield-checkmark" size={38} color={colors.ocean} />
           <View style={{ flex: 1, marginLeft: 12 }}>
             <Text style={styles.ellesTitle}>{t('maya.ellesTitle')}</Text>

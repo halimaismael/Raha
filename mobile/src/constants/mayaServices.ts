@@ -11,9 +11,9 @@ export interface MayaService {
 
 export const MAYA_SERVICES: Record<string, MayaService> = {
   COURSE: { key: 'COURSE', image: require('../../assets/maya/course.png'), route: 'RideBooking' },
-  RESERVER: { key: 'RESERVER', image: require('../../assets/maya/reserver.png'), route: 'TripSearch', params: {} },
+  RESERVER: { key: 'RESERVER', image: require('../../assets/maya/reserver.png'), route: 'RideBooking', params: { mode: 'RESERVE' } },
   TRAINS: { key: 'TRAINS', image: require('../../assets/maya/trains.png'), route: 'ServiceSoon', soon: true },
-  ELLES: { key: 'ELLES', image: require('../../assets/maya/elles.png'), route: 'ServiceSoon', soon: true },
+  ELLES: { key: 'ELLES', image: require('../../assets/maya/elles.png'), route: 'ElleIntro' },
   JEUNES: { key: 'JEUNES', image: require('../../assets/maya/jeunes.png'), route: 'ServiceSoon', soon: true },
   LOCALISATION: { key: 'LOCALISATION', image: require('../../assets/maya/localisation.png'), route: 'MapExplore' },
   LOCATION: { key: 'LOCATION', image: require('../../assets/maya/location.png'), route: 'RentalIntro' },

@@ -88,8 +88,8 @@ async function findCandidates(ride, settings, excludedKeys) {
   const indIds = candidates.map((c) => c.presence.independentDriverId).filter(Boolean);
   const agIds = candidates.map((c) => c.presence.driverId).filter(Boolean);
   const [inds, ags] = await Promise.all([
-    indIds.length ? prisma.independentDriver.findMany({ where: { id: { in: indIds }, status: 'APPROVED' }, select: { id: true, ratingAvg: true } }) : [],
-    agIds.length ? prisma.driver.findMany({ where: { id: { in: agIds }, active: true }, select: { id: true, rating: true } }) : [],
+    indIds.length ? prisma.independentDriver.findMany({ where: { id: { in: indIds }, status: 'APPROVED', ...(ride.needs?.elles ? { OR: [{ isDemo: true }, { application: { program: 'ELLES' } }] } : {}) }, select: { id: true, ratingAvg: true } }) : [],
+    agIds.length && !ride.needs?.elles ? prisma.driver.findMany({ where: { id: { in: agIds }, active: true }, select: { id: true, rating: true } }) : [],
   ]);
   const rating = new Map([
     ...inds.map((d) => [`I:${d.id}`, d.ratingAvg]),

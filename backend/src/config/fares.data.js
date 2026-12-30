@@ -17,7 +17,7 @@ const TIERS = {
   LOW: { baseFare: 0.5, perKm: 0.3, perMinute: 0.05, minimumFare: 1.2, bookingFee: 0, cancellationFee: 0.5 },
   // Pacifique, Cabo Verde
   MID: { baseFare: 1.5, perKm: 0.8, perMinute: 0.15, minimumFare: 3, bookingFee: 0, cancellationFee: 1.5 },
-  // Europe (Vatican, Saint-Marin, Liechtenstein)
+  // Europe (France, Vatican, Saint-Marin, Liechtenstein)
   HIGH: { baseFare: 4, perKm: 1.8, perMinute: 0.4, minimumFare: 9, bookingFee: 1, cancellationFee: 5 },
 };
 
@@ -30,7 +30,7 @@ const USD_RATE = {
 
 const COUNTRY_TIER = {
   CV: 'MID', NR: 'MID', TV: 'MID', KI: 'MID', PW: 'MID', FM: 'MID', MH: 'MID', WS: 'MID', TO: 'MID', SB: 'MID', VU: 'MID',
-  VA: 'HIGH', SM: 'HIGH', LI: 'HIGH',
+  VA: 'HIGH', SM: 'HIGH', LI: 'HIGH', FR: 'HIGH',
 };
 
 // Grilles saisies à la main (unité MINEURE de la devise), par pays.

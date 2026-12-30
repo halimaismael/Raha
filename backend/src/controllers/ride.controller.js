@@ -196,6 +196,7 @@ function parseRideDetails(body) {
   const passengers = Math.min(8, Math.max(1, parseInt(body.passengers, 10) || 1));
   const n = body.needs || {};
   const needs = {};
+  if (n.elles) needs.elles = true; // Raha Elles : chauffeuses du programme Elles uniquement
   if (n.accessibility) needs.accessibility = true;
   if (n.wheelchair) needs.wheelchair = true;
   if (n.pet && (n.pet === true || n.pet.type)) {
@@ -226,6 +227,7 @@ async function proposals(req, res, next) {
     const settings = await assertRidesOpen(country);
     const { pickup, dropoff } = parsePoints(req.body);
     const passengers = Math.min(8, Math.max(1, parseInt(req.body.passengers, 10) || 1));
+    const elles = !!req.body.elles;
     const estimateResult = await buildEstimate({
       country, userId: req.auth?.role === 'USER' ? req.auth.id : null, pickup, dropoff, promoCode: null, vehicleTypes: null,
     });
@@ -250,8 +252,8 @@ async function proposals(req, res, next) {
     const agIds = nearest.map((x) => x.p.driverId).filter(Boolean);
     const vehIds = nearest.map((x) => x.p.vehicleId).filter(Boolean);
     const [inds, ags, vehicles] = await Promise.all([
-      indIds.length ? prisma.independentDriver.findMany({ where: { id: { in: indIds }, status: 'APPROVED' } }) : [],
-      agIds.length ? prisma.driver.findMany({ where: { id: { in: agIds }, active: true } }) : [],
+      indIds.length ? prisma.independentDriver.findMany({ where: { id: { in: indIds }, status: 'APPROVED', ...(elles ? { OR: [{ isDemo: true }, { application: { program: 'ELLES' } }] } : {}) } }) : [],
+      agIds.length && !elles ? prisma.driver.findMany({ where: { id: { in: agIds }, active: true } }) : [],
       vehIds.length ? prisma.vehicle.findMany({ where: { id: { in: vehIds } } }) : [],
     ]);
     const indMap = new Map(inds.map((d) => [d.id, d]));

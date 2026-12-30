@@ -37,7 +37,7 @@ interface Props {
 
 const TILE = 256;
 const MIN_Z = 3;
-const MAX_Z = 18;
+const MAX_Z = 19;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 // Projection Web Mercator : coordonnées "monde" en pixels au zoom z
@@ -57,12 +57,15 @@ function unproject(x: number, y: number, z: number): LatLng {
   return { lat, lng };
 }
 
-// Fournisseurs de tuiles gratuits sans clé : Esri d'abord, puis OpenStreetMap France en secours.
+// Fournisseurs de tuiles gratuits sans clé : OpenStreetMap France d'abord (rues, quartiers et villes
+// nommés à tous les niveaux de zoom), puis Esri en secours.
 // (CARTO exige une clé ; tile.openstreetmap.org bloque les applications avec une erreur 403.)
 function tileUrl(x: number, y: number, z: number, provider = 0) {
-  if (provider === 0) return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${z}/${y}/${x}`;
-  const s = ['a', 'b', 'c'][(x + y) % 3];
-  return `https://${s}.tile.openstreetmap.fr/osmfr/${z}/${x}/${y}.png`;
+  if (provider === 0) {
+    const s = ['a', 'b', 'c'][(x + y) % 3];
+    return `https://${s}.tile.openstreetmap.fr/osmfr/${z}/${x}/${y}.png`;
+  }
+  return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${z}/${y}/${x}`;
 }
 
 function Tile({ x, y, z, style }: { x: number; y: number; z: number; style: any }) {
@@ -166,7 +169,7 @@ export default function OsmMap({ style, markers = [], path, pathColor = colors.o
   }
 
   const { w, h } = size;
-  const zi = clamp(Math.floor(cam.zoom), MIN_Z, MAX_Z);
+  const zi = clamp(Math.round(cam.zoom), MIN_Z, MAX_Z); // niveau le plus proche : tuiles plus nettes
   const ts = TILE * 2 ** (cam.zoom - zi); // taille affichée d'une tuile
   const centerPx = project(cam.center, cam.zoom);
   const left = centerPx.x - w / 2;
@@ -232,7 +235,7 @@ export default function OsmMap({ style, markers = [], path, pathColor = colors.o
           return <MarkerView key={m.id} m={m} x={p.x} y={p.y} />;
         })}
       </View>
-      <View style={styles.attributionWrap} pointerEvents="none"><Text style={styles.attribution}>© Esri · OpenStreetMap</Text></View>
+      <View style={styles.attributionWrap} pointerEvents="none"><Text style={styles.attribution}>© OpenStreetMap · Esri</Text></View>
       {showZoom && (
         <View style={styles.zoom}>
           <Pressable style={styles.zoomBtn} onPress={() => setCam((c) => ({ ...c, zoom: clamp(Math.round(c.zoom) + 1, MIN_Z, MAX_Z) }))}>

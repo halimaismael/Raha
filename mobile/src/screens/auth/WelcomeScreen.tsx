@@ -31,14 +31,6 @@ export default function WelcomeScreen({ navigation }: any) {
           <Text style={styles.chevron}>›</Text>
         </Pressable>
 
-        <Pressable style={[styles.roleCard, styles.roleCardDark]} onPress={() => navigation.navigate('ProRoleChoice')}>
-          <Text style={styles.roleIcon}>🚐</Text>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.roleTitle, { color: colors.white }]}>{t('auth.iAmPro')}</Text>
-            <Text style={[styles.roleSub, { color: colors.sand }]}>{t('auth.iAmProSub')}</Text>
-          </View>
-          <Text style={[styles.chevron, { color: colors.white }]}>›</Text>
-        </Pressable>
       </View>
     </View>
   );

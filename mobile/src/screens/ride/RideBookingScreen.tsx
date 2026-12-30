@@ -19,10 +19,22 @@ type Field = 'pickup' | 'dropoff';
 
 function startOfDay(d: Date) { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
 function pad(n: number) { return String(n).padStart(2, '0'); }
+// Réservation à l'avance : premier créneau libre (dans au moins 30 min, par quarts d'heure)
+function nextReserveSlot() {
+  const d = new Date(Date.now() + 30 * 60000);
+  d.setMinutes(Math.ceil(d.getMinutes() / 15) * 15, 0, 0);
+  const offset = startOfDay(d).getTime() > startOfDay(new Date()).getTime() ? 1 : 0;
+  return { offset, slot: `${pad(d.getHours())}:${pad(d.getMinutes())}` };
+}
 
-export default function RideBookingScreen({ navigation }: any) {
+export default function RideBookingScreen({ navigation, route }: any) {
   const { t, i18n } = useTranslation();
   const { country } = useCountry();
+  // mode : 'RESERVE' (Réserver : trajet programmé) | 'ELLES' (Raha Elles) | rien (course immédiate)
+  const mode: string | undefined = route?.params?.mode;
+  const reserve = mode === 'RESERVE';
+  const elles = mode === 'ELLES';
+  const heading = reserve ? 'Réserver un trajet' : elles ? 'Raha Elles' : t('maya.book.title');
 
   const [pickup, setPickup] = useState<RidePoint | null>(null);
   const [dropoff, setDropoff] = useState<RidePoint | null>(null);
@@ -35,10 +47,10 @@ export default function RideBookingScreen({ navigation }: any) {
   const [me, setMe] = useState<LatLng | null>(null);
   const [locating, setLocating] = useState(true);
 
-  const [dayOffset, setDayOffset] = useState(0);
-  const [slot, setSlot] = useState<string | null>(null); // "HH:MM" ou null = maintenant
+  const [dayOffset, setDayOffset] = useState(() => (reserve ? nextReserveSlot().offset : 0));
+  const [slot, setSlot] = useState<string | null>(() => (reserve ? nextReserveSlot().slot : null)); // "HH:MM" ou null = maintenant
   const [passengers, setPassengers] = useState(1);
-  const [needs, setNeeds] = useState<RideNeeds>({});
+  const [needs, setNeeds] = useState<RideNeeds>(elles ? { elles: true } : {});
   const [dateModal, setDateModal] = useState(false);
   const [timeModal, setTimeModal] = useState(false);
   const [detailsModal, setDetailsModal] = useState(false);
@@ -163,6 +175,7 @@ export default function RideBookingScreen({ navigation }: any) {
   async function search() {
     if (!pickup) { Alert.alert(t('maya.book.title'), t('maya.book.needPickup')); return; }
     if (!dropoff) { Alert.alert(t('maya.book.title'), t('maya.book.needDestination')); return; }
+    if (reserve && !scheduledAt) { Alert.alert(heading, 'Choisissez le jour et l’heure de votre trajet.'); return; }
     setChecking(true);
     navigation.navigate('RideProposals', {
       pickup, dropoff, passengers, needs, scheduledAt: scheduledAt ? scheduledAt.toISOString() : null,
@@ -186,7 +199,22 @@ export default function RideBookingScreen({ navigation }: any) {
       <View style={styles.sheet}>
         <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 12 }}>
           <View style={styles.handle} />
-          <Text style={styles.title}>{t('maya.book.title')}</Text>
+          <Text style={styles.title}>{heading}</Text>
+          {elles && (
+            <View style={styles.ellesBanner}>
+              <Ionicons name="shield-checkmark" size={20} color={colors.ocean} />
+              <Text style={styles.ellesText}>Trajets avec les chauffeuses du programme Raha Elles. Immédiat ou programmé à l’avance.</Text>
+            </View>
+          )}
+          {reserve && (
+            <Text style={styles.hintText}>Choisissez le jour et l’heure : un chauffeur confirme votre trajet avant le départ.</Text>
+          )}
+          {(reserve || elles) && (
+            <Pressable style={styles.calLink} onPress={() => navigation.navigate('RideCalendar')}>
+              <Ionicons name="calendar" size={16} color={colors.ocean} />
+              <Text style={styles.calLinkText}>Mes trajets programmés</Text>
+            </Pressable>
+          )}
 
           {/* Départ */}
           <View style={[styles.field, active === 'pickup' && styles.fieldActive]}>
@@ -279,7 +307,7 @@ export default function RideBookingScreen({ navigation }: any) {
         </ScrollView>
 
         <Pressable style={[styles.cta, checking && { opacity: 0.7 }]} onPress={search} disabled={checking}>
-          <Text style={styles.ctaText}>{t('maya.book.search')}</Text>
+          <Text style={styles.ctaText}>{reserve ? 'Choisir un chauffeur' : t('maya.book.search')}</Text>
           <Ionicons name="arrow-forward" size={20} color="#fff" />
         </Pressable>
       </View>
@@ -290,7 +318,7 @@ export default function RideBookingScreen({ navigation }: any) {
         <View style={styles.modal}>
           <Text style={styles.modalTitle}>{t('maya.book.chooseDate')}</Text>
           {days.map((d) => (
-            <Pressable key={d.offset} style={[styles.listRow, d.offset === dayOffset && styles.listRowOn]} onPress={() => { setDayOffset(d.offset); if (slot && d.offset === 0 && slot < `${pad(new Date().getHours())}:${pad(new Date().getMinutes() + 20)}`) setSlot(null); setDateModal(false); }}>
+            <Pressable key={d.offset} style={[styles.listRow, d.offset === dayOffset && styles.listRowOn]} onPress={() => { setDayOffset(d.offset); if (slot && d.offset === 0 && slot < `${pad(new Date().getHours())}:${pad(new Date().getMinutes() + 20)}`) setSlot(reserve ? nextReserveSlot().slot : null); setDateModal(false); }}>
               <Text style={[styles.listText, d.offset === dayOffset && { color: colors.ocean, fontWeight: '800' }]}>{d.label}</Text>
               {d.offset === dayOffset && <Ionicons name="checkmark" size={20} color={colors.ocean} />}
             </Pressable>
@@ -304,7 +332,7 @@ export default function RideBookingScreen({ navigation }: any) {
         <View style={[styles.modal, { maxHeight: '70%' }]}>
           <Text style={styles.modalTitle}>{t('maya.book.chooseTime')}</Text>
           <ScrollView contentContainerStyle={styles.slots}>
-            {dayOffset === 0 && (
+            {dayOffset === 0 && !reserve && (
               <Pressable style={[styles.slot, styles.slotWide, !slot && styles.slotOn]} onPress={() => { setSlot(null); setTimeModal(false); }}>
                 <Text style={[styles.slotText, !slot && { color: '#fff' }]}>{t('maya.book.now')}</Text>
               </Pressable>
@@ -401,6 +429,11 @@ const styles = StyleSheet.create({
   sheet: { flex: 1, backgroundColor: '#fff', borderTopLeftRadius: 30, borderTopRightRadius: 30, marginTop: -26, paddingHorizontal: 18, paddingTop: 8 },
   handle: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: colors.line, marginBottom: 12 },
   title: { fontSize: 26, fontWeight: '800', color: colors.charcoal, marginBottom: 14 },
+  ellesBanner: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.lavender, borderRadius: 16, padding: 12, marginBottom: 12 },
+  ellesText: { flex: 1, fontSize: 12.5, lineHeight: 17, color: colors.charcoal, fontWeight: '600' },
+  hintText: { fontSize: 13, color: colors.slate, marginTop: -6, marginBottom: 10, lineHeight: 18 },
+  calLink: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginBottom: 12 },
+  calLinkText: { color: colors.ocean, fontWeight: '800', fontSize: 13 },
   field: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 22, paddingHorizontal: 16, height: 52, backgroundColor: '#fff' },
   fieldDest: { marginTop: 10, backgroundColor: colors.lavenderSoft },
   fieldActive: { borderColor: colors.ocean },
